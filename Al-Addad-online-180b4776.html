@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-club="barcelona">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="theme-color" content="#080b10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>العداد</title>
+<style>
+/* ============================================================
+   العداد — 1v1 player quiz duel
+   Self-contained: no external fonts, images or scripts.
+   ============================================================ */
+*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+html{
+  --bg:#070a0e; --bg2:#0d131b;
+  --card:rgba(255,255,255,.045);
+  --card2:rgba(255,255,255,.075);
+  --line:rgba(255,255,255,.10);
+  --txt:#eef3f8; --dim:#93a3b5; --dim2:#6b7c8f;
+  --ok:#34d399; --bad:#ff4d5e;
+  --r:18px;
+  --c1:#A50044; --c2:#004D98; --c3:#E8B23A; --c1b:#004D98; --on:#ffffff;
+  --glow:0 10px 30px -12px rgba(0,0,0,.9);
+}
+html[data-club="barcelona"]{--c1:#A50044;--c2:#004D98;--c3:#E8B23A;--c1b:#004D98;--on:#fff}
+html[data-club="realmadrid"]{--c1:#FEBE10;--c2:#f7f9fc;--c3:#1B2A4A;--c1b:#D99A00;--on:#101826}
+html[data-club="ahly"]{--c1:#D20000;--c2:#ffffff;--c3:#111111;--c1b:#7A0000;--on:#fff}
+body{
+  margin:0;background:var(--bg);color:var(--txt);
+  font-family:"SF Arabic","Geeza Pro","Segoe UI",system-ui,"Noto Kufi Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif;
+  font-size:16px;line-height:1.5;overscroll-behavior:none;
+  -webkit-font-smoothing:antialiased;
+  background-image:
+    radial-gradient(120% 70% at 50% -10%, color-mix(in srgb, var(--c1) 14%, transparent), transparent 60%),
+    radial-gradient(90% 60% at 100% 110%, color-mix(in srgb, var(--c2) 10%, transparent), transparent 60%),
+    linear-gradient(180deg, #070a0e 0%, #0a0f16 50%, #070a0e 100%);
+  background-attachment:fixed;
+  transition:background-image .5s ease;
+}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;letter-spacing:-.02em}
+button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer;font-size:inherit}
+input{font-family:inherit;color:inherit}
+::selection{background:color-mix(in srgb,var(--c1) 60%,transparent)}
+
+#app{position:relative;z-index:1;min-height:100%;min-height:100dvh;display:flex;flex-direction:column}
+.screen{
+  display:none;flex-direction:column;flex:1;min-height:100dvh;
+  padding:calc(14px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom));
+  max-width:520px;width:100%;margin:0 auto;position:relative;z-index:1;
+}
+.screen.on{display:flex;animation:screenIn .28s cubic-bezier(.22,.8,.3,1) both}
+@keyframes screenIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* ---------- shared bits ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(8px)}
+.sec-title{font-size:12.5px;font-weight:700;color:var(--dim);letter-spacing:.02em;margin:0 2px 8px}
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  min-height:54px;padding:0 20px;border-radius:16px;font-size:17px;font-weight:800;
+  background:var(--card2);border:1px solid var(--line);color:var(--txt);
+  transition:transform .12s ease, background .2s ease, box-shadow .2s ease, opacity .2s;
+  user-select:none;width:100%;
+}
+.btn:active{transform:scale(.975)}
+.btn.primary{
+  background:linear-gradient(135deg, var(--c1), var(--c1b));
+  color:#fff;border:1px solid color-mix(in srgb,var(--c1) 60%, #fff 12%);
+  box-shadow:0 12px 30px -12px color-mix(in srgb,var(--c1) 80%, transparent), inset 0 1px 0 rgba(255,255,255,.18);
+  text-shadow:0 1px 2px rgba(0,0,0,.25);
+}
+html[data-club="realmadrid"] .btn.primary{
+  background:linear-gradient(135deg,#FFD24A,#FEBE10 60%,#E0A500);color:#141414;text-shadow:none;
+  border-color:#FFE28A;box-shadow:0 12px 30px -12px rgba(254,190,16,.6), inset 0 1px 0 rgba(255,255,255,.5);
+}
+html[data-club="ahly"] .btn.primary{background:linear-gradient(135deg,#F01515,#C00000);border-color:#ff5a5a}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.45;pointer-events:none}
+.btn.sm{min-height:44px;font-size:14.5px;border-radius:13px;padding:0 14px}
+.icon-btn{
+  width:44px;height:44px;border-radius:14px;display:grid;place-items:center;
+  background:var(--card);border:1px solid var(--line);flex:0 0 auto;
+}
+.icon-btn:active{transform:scale(.94)}
+.icon-btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- emblem ---------- */
+.emblem{display:block;filter:drop-shadow(0 8px 18px rgba(0,0,0,.55))}
+.emblem .st-claret{fill:var(--c1)}
+.emblem .st-blue{fill:var(--c2)}
+.emblem .st-gold{fill:var(--c3)}
+.emblem .st-line{stroke:var(--c3);stroke-width:2.2;fill:none}
+.emblem .st-ink{fill:#0b0e13}
+
+/* ---------- SETUP ---------- */
+.setup-head{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 0 16px}
+.brand{display:flex;flex-direction:column;align-items:center;gap:6px}
+.brand h1{
+  margin:0;font-size:38px;font-weight:900;letter-spacing:-.5px;line-height:1;
+  background:linear-gradient(180deg,#fff 30%, color-mix(in srgb,var(--c1) 70%, #fff) 120%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+html[data-club="realmadrid"] .brand h1{background:linear-gradient(180deg,#fff 20%,#FEBE10 110%);-webkit-background-clip:text;background-clip:text}
+.brand p{margin:0;font-size:13.5px;color:var(--dim);font-weight:600}
+
+.setup-body{display:flex;flex-direction:column;gap:18px;flex:1}
+.field{padding:14px}
+.field .row{display:flex;gap:8px;min-width:0}
+.name-in{display:flex;align-items:center;gap:8px;flex:1;min-width:0;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:14px;padding:0 12px;height:52px}
+.name-in .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto;box-shadow:0 0 0 4px color-mix(in srgb,var(--c1) 18%,transparent)}
+.name-in:nth-child(2) .dot{box-shadow:0 0 0 4px color-mix(in srgb,var(--c2) 30%,transparent)}
+.name-in input{flex:1;width:100%;background:none;border:0;outline:none;font-size:15.5px;font-weight:700;min-width:0}
+.name-in input::placeholder{color:var(--dim2);font-weight:600}
+
+.clubs{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.club{
+  position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;
+  padding:12px 6px 10px;border-radius:16px;background:var(--card);border:1.5px solid var(--line);
+  transition:transform .15s ease,border-color .2s,background .2s,box-shadow .2s;
+}
+.club .emblem{width:44px;height:50px}
+.club span{font-size:12.5px;font-weight:800;color:var(--dim)}
+.club.sel{border-color:color-mix(in srgb,var(--c1) 85%, #fff 10%);background:color-mix(in srgb,var(--c1) 16%, var(--card));box-shadow:0 10px 26px -16px color-mix(in srgb,var(--c1) 90%, transparent), inset 0 1px 0 rgba(255,255,255,.08)}
+.club.sel span{color:#fff}
+.club:active{transform:scale(.97)}
+.club .tick{position:absolute;top:7px;inset-inline-end:7px;width:16px;height:16px;border-radius:50%;background:var(--c1);display:none;place-items:center}
+.club.sel .tick{display:grid}
+.club .tick svg{width:10px;height:10px;stroke:#fff;stroke-width:3.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;background:rgba(0,0,0,.3);padding:5px;border-radius:15px;border:1px solid var(--line)}
+.seg button{min-height:46px;border-radius:11px;font-size:15px;font-weight:800;color:var(--dim);transition:.18s}
+.seg button.sel{background:linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.06));color:#fff;box-shadow:0 4px 14px -8px #000, inset 0 1px 0 rgba(255,255,255,.14)}
+.seg button:active{transform:scale(.97)}
+
+.start-wrap{display:flex;flex-direction:column;gap:10px;margin-top:2px}
+.online-row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.credits{text-align:center;font-size:11.5px;color:var(--dim2);padding:14px 0 4px;line-height:1.9}
+.credits b{color:var(--dim);font-weight:800}
+
+/* ---------- GAME ---------- */
+.g-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.g-top .emblem{width:30px;height:34px;flex:0 0 auto}
+.g-top .meta{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.g-top .meta b{font-size:15px;font-weight:900;line-height:1.2}
+.g-top .meta i{font-style:normal;font-size:11.5px;color:var(--dim);font-weight:700}
+
+.score{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
+.pcard{
+  position:relative;padding:12px 10px;border-radius:17px;background:var(--card);border:1.5px solid var(--line);
+  text-align:center;overflow:hidden;transition:border-color .25s,background .25s,transform .25s,box-shadow .3s;
+}
+.pcard .pname{font-size:12.5px;font-weight:800;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard .pval{font-size:33px;font-weight:900;line-height:1.15;margin-top:1px}
+.pcard .punit{font-size:10.5px;color:var(--dim2);font-weight:700;margin-top:-2px}
+.pcard.active{
+  border-color:color-mix(in srgb,var(--c1) 80%, #fff 12%);
+  background:linear-gradient(180deg, color-mix(in srgb,var(--c1) 22%, var(--card)), var(--card));
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--c1) 16%, transparent), 0 16px 34px -20px color-mix(in srgb,var(--c1) 90%, transparent);
+}
+.pcard.active .pname{color:#fff}
+.pcard.active .pval{color:#fff}
+.pcard .you{position:absolute;top:8px;inset-inline-start:9px;font-size:9.5px;font-weight:900;color:var(--on);background:color-mix(in srgb,var(--c1) 90%, #000);padding:2px 7px;border-radius:20px;opacity:0;transition:.2s}
+.pcard.active .you{opacity:1}
+.pcard.hit{animation:pop .45s cubic-bezier(.2,.9,.3,1)}
+@keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.045)}100%{transform:scale(1)}}
+.pcard.bad{animation:shake .5s;border-color:var(--bad);box-shadow:0 0 0 3px rgba(255,77,94,.2)}
+@keyframes shake{0%,100%{transform:translateX(0)}15%{transform:translateX(-7px)}30%{transform:translateX(6px)}45%{transform:translateX(-5px)}60%{transform:translateX(4px)}80%{transform:translateX(-2px)}}
+
+.turn{
+  display:flex;align-items:center;justify-content:center;gap:8px;height:42px;border-radius:13px;
+  background:color-mix(in srgb,var(--c1) 14%, transparent);border:1px solid color-mix(in srgb,var(--c1) 26%, transparent);
+  font-size:14.5px;font-weight:800;margin-bottom:10px;
+}
+.turn .pulse{width:8px;height:8px;border-radius:50%;background:var(--c1);box-shadow:0 0 0 0 color-mix(in srgb,var(--c1) 70%, transparent);animation:pulse 1.8s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c1) 60%, transparent)}70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.turn.wait{background:rgba(255,255,255,.05);border-color:var(--line);color:var(--dim)}
+.turn.wait .pulse{background:var(--dim);animation:none}
+
+.input-row{display:flex;gap:8px;position:relative;z-index:5}
+.input-box{flex:1;position:relative}
+.input-box input{
+  width:100%;height:56px;border-radius:16px;border:1.5px solid var(--line);background:rgba(0,0,0,.34);
+  padding:0 14px;font-size:16.5px;font-weight:700;outline:none;transition:border-color .2s,box-shadow .2s;
+}
+.input-box input::placeholder{color:var(--dim2);font-weight:600;font-size:15px}
+.input-box input:focus{border-color:color-mix(in srgb,var(--c1) 75%, #fff 10%);box-shadow:0 0 0 3px color-mix(in srgb,var(--c1) 16%, transparent)}
+.send{
+  width:64px;height:56px;border-radius:16px;display:grid;place-items:center;
+  background:linear-gradient(135deg, var(--c1), var(--c1b));
+  color:#fff;box-shadow:0 10px 24px -14px color-mix(in srgb,var(--c1) 90%, transparent);
+}
+html[data-club="realmadrid"] .send{background:linear-gradient(135deg,#FFD24A,#FEBE10);color:#141414}
+.send:active{transform:scale(.95)}
+.send svg{width:22px;height:22px;transform:scaleX(-1);stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+.suggest{
+  position:absolute;top:calc(100% + 6px);inset-inline:0;background:#12181f;border:1px solid var(--line);
+  border-radius:14px;overflow:hidden;box-shadow:0 22px 50px -20px #000;display:none;z-index:40;
+  max-height:260px;overflow-y:auto;
+}
+.suggest.on{display:block;animation:screenIn .14s ease both}
+.suggest button{
+  display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;padding:10px 13px;text-align:start;
+  border-bottom:1px solid rgba(255,255,255,.05);min-height:48px;justify-content:center;
+}
+.suggest button:last-child{border-bottom:0}
+.suggest button:active{background:rgba(255,255,255,.08)}
+.suggest .sn{font-size:14.5px;font-weight:800}
+.suggest .sk{font-size:11.5px;color:var(--dim);font-weight:700}
+
+.feedback{
+  margin-top:10px;border-radius:15px;padding:11px 13px;min-height:54px;display:flex;align-items:center;gap:10px;
+  background:var(--card);border:1px solid var(--line);font-size:13.5px;font-weight:700;line-height:1.45;
+  transition:background .25s,border-color .25s;
+}
+.feedback .fb-num{font-size:26px;font-weight:900;flex:0 0 auto;line-height:1}
+.feedback .fb-txt{flex:1;min-width:0;color:var(--dim)}
+.feedback .fb-txt b{color:var(--txt)}
+.feedback.ok{background:color-mix(in srgb,var(--ok) 12%, transparent);border-color:color-mix(in srgb,var(--ok) 30%, transparent)}
+.feedback.ok .fb-num{color:var(--ok)}
+.feedback.bad{background:color-mix(in srgb,var(--bad) 14%, transparent);border-color:color-mix(in srgb,var(--bad) 34%, transparent)}
+.feedback.bad .fb-num{color:var(--bad)}
+.feedback.warn{background:rgba(255,190,60,.10);border-color:rgba(255,190,60,.28)}
+.feedback.warn .fb-num{color:#ffbe3c}
+.feedback.win{background:color-mix(in srgb,var(--c1) 22%, transparent);border-color:color-mix(in srgb,var(--c1) 40%, transparent)}
+.feedback .empty{color:var(--dim2);font-weight:600;font-size:13px}
+
+.used{margin-top:12px;flex:0 0 auto;min-height:0;display:flex;flex-direction:column}
+.used-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;padding:0 2px}
+.used-head b{font-size:12.5px;color:var(--dim);font-weight:800}
+.used-head button{font-size:11.5px;color:var(--dim2);font-weight:800;padding:4px 6px}
+.used-list{display:flex;flex-wrap:wrap;gap:6px;overflow-y:auto;max-height:132px;padding-bottom:4px;align-content:flex-start}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:10px;
+  background:rgba(255,255,255,.055);border:1px solid var(--line);font-size:12px;font-weight:700;max-width:100%;
+}
+.chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip b{font-size:11.5px;font-weight:900;color:var(--c1);flex:0 0 auto}
+html[data-club="realmadrid"] .chip b{color:#FEBE10}
+.chip.p2 b{color:color-mix(in srgb,var(--c2) 60%, #6ea8ff)}
+.chip.p1 b{color:color-mix(in srgb,var(--c1) 80%, #ff9ab5)}
+.used-empty{font-size:12.5px;color:var(--dim2);font-weight:600}
+
+.conn{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;color:var(--dim2)}
+.conn .d{width:6px;height:6px;border-radius:50%;background:var(--dim2)}
+.conn.live{color:var(--ok)}
+.conn.live .d{background:var(--ok);box-shadow:0 0 0 3px rgba(52,211,153,.16)}
+.conn.slow{color:#ffbe3c}
+.conn.slow .d{background:#ffbe3c}
+
+.tip{
+  margin-top:10px;padding:10px 12px;border-radius:13px;font-size:11.8px;line-height:1.7;font-weight:600;
+  color:var(--dim2);background:rgba(255,255,255,.028);border:1px dashed rgba(255,255,255,.09);
+}
+.tip b{color:var(--dim);font-weight:800}
+
+.watermark{flex:1;min-height:36px;display:grid;place-items:center;opacity:.06;pointer-events:none;overflow:hidden}
+.watermark .emblem{width:112px;height:130px}
+
+/* ---------- LOBBY ---------- */
+.lobby{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+.lobby h2{margin:0;font-size:20px;font-weight:900}
+.lobby p{margin:0;color:var(--dim);font-size:13.5px;font-weight:600;max-width:300px}
+.code-box{
+  display:flex;gap:8px;direction:ltr;
+}
+.code-box span{
+  width:46px;height:58px;display:grid;place-items:center;border-radius:13px;background:rgba(255,255,255,.06);
+  border:1px solid var(--line);font-size:26px;font-weight:900;letter-spacing:0;
+}
+.code-box span.hid{color:var(--dim2)}
+.spinner{width:26px;height:26px;border-radius:50%;border:2.5px solid rgba(255,255,255,.14);border-top-color:var(--c1);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lobby .players{display:flex;gap:10px;align-items:center;font-size:13px;font-weight:800;color:var(--dim)}
+.lobby .players .vs{font-size:11px;color:var(--dim2)}
+.lobby .players .ok{color:var(--ok)}
+
+/* ---------- WIN ---------- */
+.win-screen{align-items:center;justify-content:center;text-align:center;gap:14px}
+.win-badge{width:118px;height:118px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%, color-mix(in srgb,var(--c1) 55%, transparent), transparent 70%);animation:winIn .6s cubic-bezier(.2,.9,.3,1) both}
+@keyframes winIn{0%{transform:scale(.5);opacity:0}60%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+.win-badge .emblem{width:74px;height:84px}
+.win-screen h2{margin:0;font-size:13px;letter-spacing:.14em;color:var(--c3);font-weight:900;text-transform:uppercase}
+.win-name{font-size:34px;font-weight:900;line-height:1.1;margin:0;background:linear-gradient(180deg,#fff, color-mix(in srgb,var(--c1) 55%, #fff));-webkit-background-clip:text;background-clip:text;color:transparent}
+.win-sub{color:var(--dim);font-size:14px;font-weight:700;margin:0}
+.win-stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;width:100%;margin-top:6px}
+.win-stats div{padding:11px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.win-stats b{display:block;font-size:19px;font-weight:900}
+.win-stats span{font-size:11.5px;color:var(--dim);font-weight:700}
+.win-actions{display:flex;flex-direction:column;gap:9px;width:100%;margin-top:8px}
+
+/* ---------- MODAL / TOAST ---------- */
+.overlay{position:fixed;inset:0;background:rgba(3,5,8,.72);backdrop-filter:blur(6px);z-index:100;display:none;align-items:flex-end;justify-content:center;padding:16px}
+.overlay.on{display:flex;animation:screenIn .2s ease both}
+.sheet{width:100%;max-width:480px;background:#111820;border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:env(safe-area-inset-bottom)}
+.sheet h3{margin:0 0 4px;font-size:18px;font-weight:900}
+.sheet p{margin:0 0 14px;font-size:13px;color:var(--dim);font-weight:600;line-height:1.6}
+.sheet .name-in{margin-bottom:10px;height:52px}
+.sheet .btn{margin-top:8px}
+.sheet .code-in{width:100%;height:58px;border-radius:14px;border:1.5px solid var(--line);background:rgba(0,0,0,.35);text-align:center;font-size:26px;font-weight:900;letter-spacing:.24em;text-transform:uppercase;outline:none;direction:ltr;margin-bottom:10px}
+.sheet .code-in:focus{border-color:color-mix(in srgb,var(--c1) 70%, #fff 10%)}
+.sheet .err{color:var(--bad);font-size:12.5px;font-weight:700;min-height:18px;margin-bottom:2px}
+.rules-list{margin:0;padding:0 18px 0 0;font-size:13.5px;line-height:1.9;color:var(--dim);font-weight:600}
+.rules-list b{color:var(--txt)}
+
+.toast{
+  position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);
+  background:#1a2430;border:1px solid var(--line);color:var(--txt);padding:12px 18px;border-radius:14px;
+  font-size:13.5px;font-weight:700;z-index:200;opacity:0;pointer-events:none;transition:.25s;max-width:88vw;text-align:center;
+  box-shadow:0 20px 50px -20px #000;
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+.flash{position:fixed;inset:0;background:var(--bad);opacity:0;pointer-events:none;z-index:90}
+.flash.on{animation:flash .45s ease-out}
+@keyframes flash{0%{opacity:.32}100%{opacity:0}}
+
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;opacity:.8}
+.confetti i{position:absolute;width:8px;height:14px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.2}}
+
+@media (max-height:700px){
+  .screen{padding-top:calc(8px + env(safe-area-inset-top))}
+  .g-top{margin-bottom:8px}
+  .score{margin-bottom:8px}
+  .pcard{padding:9px 8px}
+  .pcard .pval{font-size:28px}
+  .turn{height:38px;margin-bottom:8px;font-size:13.5px}
+  .input-box input{height:50px}
+  .send{height:50px;width:58px}
+  .feedback{min-height:48px;padding:8px 11px;font-size:12.5px}
+  .feedback .fb-num{font-size:22px}
+  .used{margin-top:8px}
+  .used-list{max-height:72px}
+  .watermark{min-height:0}
+  .watermark .emblem{width:74px;height:86px}
+  .tip{font-size:11px;padding:8px 10px;margin-top:8px}
+  .credits{padding:8px 0 2px}
+}
+@media (max-height:680px){
+  .brand h1{font-size:32px}
+  .setup-body{gap:14px}
+  .pcard .pval{font-size:29px}
+  .used-list{max-height:88px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms !important;transition-duration:.01ms !important}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= SETUP ================= -->
+  <section id="scr-setup" class="screen on">
+    <div class="setup-head">
+      <div class="brand">
+        <div id="setup-emblem"></div>
+        <h1>العداد</h1>
+        <p>لاعب ضد لاعب · اسم ورقم</p>
+      </div>
+    </div>
+
+    <div class="setup-body">
+      <div class="card field">
+        <p class="sec-title">اللاعبين</p>
+        <div class="row">
+          <label class="name-in"><i class="dot"></i>
+            <input id="p1-name" type="text" dir="auto" maxlength="14" placeholder="اللاعب الأول" autocomplete="off">
+          </label>
+          <label class="name-in"><i class="dot"></i>
+            <input id="p2-name" type="text" dir="auto" maxlength="14" placeholder="اللاعب التاني" autocomplete="off">
+          </label>
+        </div>
+      </div>
+
+      <div>
+        <p class="sec-title">النادي</p>
+        <div class="clubs" id="club-picker">
+          <button class="club sel" data-club="barcelona" aria-label="برشلونة">
+            <i class="tick"><svg viewBox="0 0 24 24"><path d="M4 12l5 5 11-11"/></svg></i>
+            <span class="emblem-slot" data-club="barcelona"></span>
+            <span>برشلونة</span>
+          </button>
+          <button class="club" data-club="realmadrid" aria-label="ريال مدريد">
+            <i class="tick"><svg viewBox="0 0 24 24"><path d="M4 12l5 5 11-11"/></svg></i>
+            <span class="emblem-slot" data-club="realmadrid"></span>
+            <span>ريال مدريد</span>
+          </button>
+          <button class="club" data-club="ahly" aria-label="الأهلي">
+            <i class="tick"><svg viewBox="0 0 24 24"><path d="M4 12l5 5 11-11"/></svg></i>
+            <span class="emblem-slot" data-club="ahly"></span>
+            <span>الأهلي</span>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <p class="sec-title">السؤال عن</p>
+        <div class="seg" id="stat-picker">
+          <button data-stat="g" class="sel">عدد الأهداف</button>
+          <button data-stat="a">عدد المباريات</button>
+        </div>
+      </div>
+
+      <div>
+        <p class="sec-title">العداد</p>
+        <div class="seg" id="counter-picker">
+          <button data-counter="500" class="sel">500</button>
+          <button data-counter="1000">1000</button>
+          <button data-counter="1500">1500</button>
+        </div>
+      </div>
+
+      <div class="start-wrap">
+        <button class="btn primary" id="start-offline">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l14 9-14 9V3z"/></svg>
+          ابدأ المباراة
+        </button>
+        <div class="online-row">
+          <button class="btn sm" id="btn-host">اعمل غرفة أونلاين</button>
+          <button class="btn sm" id="btn-join">ادخل غرفة</button>
+        </div>
+        <button class="btn ghost sm" id="btn-rules" style="margin-top:2px">إزاي بنلعب؟</button>
+      </div>
+    </div>
+
+    <div class="credits">
+      <b>By Joseph Walid</b><br>Made with Instinct AI
+    </div>
+  </section>
+
+  <!-- ================= LOBBY ================= -->
+  <section id="scr-lobby" class="screen">
+    <div class="g-top">
+      <span id="lobby-emblem"></span>
+      <div class="meta"><b>غرفة أونلاين</b><i id="lobby-sub">مستنيين صاحبك يدخل</i></div>
+      <button class="icon-btn" id="lobby-exit" aria-label="خروج">
+        <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="lobby">
+      <h2>ابعت الكود لصاحبك</h2>
+      <p>هو يفتح نفس اللعبة، يدوس «ادخل غرفة» ويكتب الكود واسمه.</p>
+      <div class="code-box" id="lobby-code"></div>
+      <button class="btn sm" id="copy-code" style="width:auto;padding:0 22px">انسخ الكود</button>
+      <div class="players" id="lobby-players"></div>
+      <div class="spinner" id="lobby-spin"></div>
+      <p id="lobby-hint" style="font-size:12px;color:var(--dim2)">لسه مستنيين اللاعب التاني…</p>
+    </div>
+    <div class="credits"><b>By Joseph Walid</b> · Made with Instinct AI</div>
+  </section>
+
+  <!-- ================= GAME ================= -->
+  <section id="scr-game" class="screen">
+    <div class="g-top">
+      <span id="game-emblem"></span>
+      <div class="meta">
+        <b id="game-club">برشلونة</b>
+        <i id="game-stat">عدد الأهداف</i>
+      </div>
+      <span class="conn" id="conn" style="display:none"><i class="d"></i><span>متصل</span></span>
+      <button class="icon-btn" id="game-exit" aria-label="خروج من المباراة">
+        <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="score">
+      <div class="pcard" id="pcard-0">
+        <i class="you">دورك</i>
+        <div class="pname" id="pn-0">لاعب ١</div>
+        <div class="pval num" id="pv-0">0</div>
+        <div class="punit" id="pu-0">هدف</div>
+      </div>
+      <div class="pcard" id="pcard-1">
+        <i class="you">دورك</i>
+        <div class="pname" id="pn-1">لاعب ٢</div>
+        <div class="pval num" id="pv-1">0</div>
+        <div class="punit" id="pu-1">هدف</div>
+      </div>
+    </div>
+
+    <div class="turn" id="turn-bar"><i class="pulse"></i><span id="turn-text">دور اللاعب</span></div>
+
+    <div class="input-row">
+      <div class="input-box">
+        <input id="guess" type="text" dir="auto" placeholder="اكتب اسم لاعب" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+        <div class="suggest" id="suggest"></div>
+      </div>
+      <button class="send" id="send" aria-label="العب">
+        <svg viewBox="0 0 24 24"><path d="M4 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+
+    <div class="feedback" id="feedback"><span class="empty">اكتب اسم أي لاعب من النادي المختار.</span></div>
+
+    <div class="used">
+      <div class="used-head">
+        <b id="used-title">الأسماء اللي اتقالت</b>
+        <button id="used-toggle">إخفاء</button>
+      </div>
+      <div class="used-list" id="used-list"><span class="used-empty">لسه مفيش أسماء.</span></div>
+    </div>
+
+    <div class="watermark" id="watermark"></div>
+
+    <div class="tip" id="tip"><b>تذكير</b> لازم توصل للصفر بالظبط. لو الرقم أكبر من المتبقي، الحركة بترفض والدور يروح للخصم.</div>
+
+    <div class="credits" style="padding-top:10px"><b>By Joseph Walid</b> · Made with Instinct AI</div>
+  </section>
+
+  <!-- ================= WIN ================= -->
+  <section id="scr-win" class="screen win-screen">
+    <div class="win-badge"><span id="win-emblem"></span></div>
+    <h2>الفايز</h2>
+    <p class="win-name" id="win-name">—</p>
+    <p class="win-sub" id="win-sub">—</p>
+    <div class="win-stats">
+      <div><b class="num" id="win-score-0">0</b><span id="win-pname-0">لاعب ١</span></div>
+      <div><b class="num" id="win-score-1">0</b><span id="win-pname-1">لاعب ٢</span></div>
+    </div>
+    <div class="win-actions">
+      <button class="btn primary" id="win-again">مباراة تانية</button>
+      <button class="btn ghost" id="win-home">الشاشة الرئيسية</button>
+    </div>
+    <div class="credits"><b>By Joseph Walid</b> · Made with Instinct AI</div>
+  </section>
+</div>
+
+<div class="flash" id="flash"></div>
+<div class="confetti" id="confetti"></div>
+<div class="toast" id="toast"></div>
+
+<!-- sheets -->
+<div class="overlay" id="sheet-host">
+  <div class="sheet">
+    <h3>اعمل غرفة</h3>
+    <p>هتاخد كود من ٥ حروف تبعته لصاحبك.</p>
+    <label class="name-in"><i class="dot"></i><input id="host-name" type="text" dir="auto" maxlength="14" placeholder="اسمك" autocomplete="off"></label>
+    <div class="err" id="host-err"></div>
+    <button class="btn primary" id="host-go">إنشاء الغرفة</button>
+    <button class="btn ghost sm" data-close>إلغاء</button>
+  </div>
+</div>
+
+<div class="overlay" id="sheet-join">
+  <div class="sheet">
+    <h3>ادخل غرفة</h3>
+    <p>اكتب الكود اللي صاحبك بعتهولك.</p>
+    <input class="code-in" id="join-code" type="text" inputmode="latin" maxlength="5" placeholder="A7K2Q" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <label class="name-in"><i class="dot"></i><input id="join-name" type="text" dir="auto" maxlength="14" placeholder="اسمك" autocomplete="off"></label>
+    <div class="err" id="join-err"></div>
+    <button class="btn primary" id="join-go">دخول</button>
+    <button class="btn ghost sm" data-close>إلغاء</button>
+  </div>
+</div>
+
+<div class="overlay" id="sheet-rules">
+  <div class="sheet">
+    <h3>إزاي بنلعب؟</h3>
+    <p>كل واحد عنده عداد، وبينقص من عداد نفسه.</p>
+    <ul class="rules-list">
+      <li>اختار نادي، ونوع السؤال (أهداف ولا مباريات)، والعداد.</li>
+      <li>بالدور، اكتب اسم لاعب من النادي ده.</li>
+      <li>اللعبة بتقرا رقمه وتطرحه من <b>عدادك انت</b>.</li>
+      <li>أول واحد يوصل <b>صفر بالظبط</b> يكسب.</li>
+      <li>الاسم ما يتقالش مرتين في نفس المباراة.</li>
+      <li>لو الرقم أكبر من المتبقي: الحركة مرفوضة، الدور يروح للخصم، والعداد ما ينزلش تحت الصفر.</li>
+      <li>ممكن تكتب عربي أو إنجليزي، والبحث بيتسامح في الغلطات الصغيرة.</li>
+    </ul>
+    <button class="btn primary" data-close style="margin-top:14px">تمام</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   ONLINE CONFIG — the only line you need to change.
+   Paste your Firebase Realtime Database URL, e.g.
+     const FB_URL = "https://YOUR-PROJECT-default-rtdb.firebaseio.com";
+   Leave it as "" to keep the game offline-only.
+   ============================================================ */
+const FB_URL = "https://al-addad-default-rtdb.firebaseio.com";
+
+const DB = {"clubs":{"barcelona":{"name":"برشلونة","players":[{"n":"Lionel Andrés Messi Cuccittini","s":"Messi","a":778,"g":672},{"n":"Xavier Hernández Creus","s":"Xavi","a":767,"g":85},{"n":"Sergio Busquets Burgos","s":"Busquets","a":722,"g":18},{"n":"Andrés Iniesta Luján","s":"Iniesta","a":674,"g":57},{"n":"Gerard Piqué Bernabeu","s":"Piqué","a":616,"g":52},{"n":"Carles Puyol Saforcada","s":"Puyol","a":593,"g":18},{"n":"Víctor Valdés Arribas","s":"Víctor Valdés","a":535,"g":0},{"n":"Jordi Alba Ramos","s":"Jordi Alba","a":459,"g":27},{"n":"Marc-André ter Stegen","s":"Ter Stegen","a":423,"g":0},{"n":"Daniel Alves da Silva","s":"Dani Alves","a":408,"g":22},{"n":"Josep Guardiola Sala","s":"Guardiola","a":386,"g":11},{"n":"Sergi Barjuán Esclusa","s":"Sergi","a":382,"g":11},{"n":"Sergi Roberto Carnicer","s":"Sergi Roberto","a":373,"g":19},{"n":"Javier Alejandro Mascherano","s":"Mascherano","a":334,"g":1},{"n":"Pedro Eliezer Rodríguez Ledesma","s":"Pedro","a":321,"g":99},{"n":"Ivan Rakitić","s":"Rakitić","a":310,"g":35},{"n":"Frenkie de Jong","s":"De Jong","a":304,"g":20},{"n":"Luis Enrique Martínez García","s":"Luis Enrique","a":300,"g":108},{"n":"Phillip John William Cocu","s":"Cocu","a":292,"g":37},{"n":"Luis Alberto Suárez Díaz","s":"Luis Suárez","a":283,"g":198},{"n":"Pedro González López","s":"Pedri","a":267,"g":29},{"n":"Patrick Stephan Kluivert","s":"Kluivert","a":257,"g":121},{"n":"Abelardo Fernández Antuña","s":"Abelardo","a":257,"g":17},{"n":"Michael John Reiziger","s":"Reiziger","a":255,"g":0},{"n":"Luís Filipe Madeira Caeiro Figo","s":"Figo","a":249,"g":45},{"n":"Rafael Márquez Álvarez","s":"Márquez","a":242,"g":13},{"n":"Vítor Borba Ferreira Gomes","s":"Rivaldo","a":235,"g":130},{"n":"Franciscus de Boer","s":"Frank de Boer","a":214,"g":14},{"n":"Ronald Federico Araújo da Silva","s":"Araújo","a":213,"g":14},{"n":"Ronaldo de Assis Moreira","s":"Ronaldinho","a":207,"g":93},{"n":"Ferran Torres García","s":"Ferran Torres","a":207,"g":65},{"n":"Jules Olivier Koundé","s":"Koundé","a":205,"g":11},{"n":"Samuel Eto'o Fils","s":"Eto'o","a":199,"g":130},{"n":"Raphael Dias Belloli","s":"Raphinha","a":199,"g":104},{"n":"Gabriel Francisco Garcia de la Torre","s":"Gabri","a":194,"g":13},{"n":"Robert Lewandowski","s":"Lewandowski","a":193,"g":120},{"n":"Éric Sylvain Abidal","s":"Abidal","a":193,"g":2},{"n":"Adriano Correia Claro","s":"Adriano","a":189,"g":17},{"n":"Seydou Keita","s":"Keita","a":188,"g":22},{"n":"Neymar da Silva Santos Júnior","s":"Neymar","a":186,"g":105},{"n":"Masour Ousmane Dembélé","s":"Dembélé","a":185,"g":40},{"n":"Pablo Martín Páez Gavira","s":"Gavi","a":184,"g":11},{"n":"Eric Garcia Martret","s":"Eric Garcia","a":184,"g":8},{"n":"Alejandro Balde Martínez","s":"Balde","a":177,"g":3},{"n":"Oleguer Presas Renom","s":"Oleguer","a":175,"g":1},{"n":"Javier Pedro Saviola Fernández","s":"Saviola","a":172,"g":72},{"n":"Lamine Yamal Nasraoui Ebana","s":"Lamine Yamal","a":170,"g":64},{"n":"Bojan Krkić Pérez","s":"Bojan","a":163,"g":41},{"n":"Anderson Luís de Souza","s":"Deco","a":161,"g":20},{"n":"Clément Nicolas Laurent Lenglet","s":"Lenglet","a":160,"g":7},{"n":"Fermín López Marín","s":"Fermín","a":158,"g":44},{"n":"Giovanni Christiaan van Bronckhorst","s":"Van Bronckhorst","a":154,"g":7},{"n":"Francesc Fàbregas Soler","s":"Fàbregas","a":151,"g":42},{"n":"Thiago Motta Santon Olivares","s":"Motta","a":147,"g":10},{"n":"Pau Cubarsí Paredes","s":"Cubarsí","a":147,"g":2},{"n":"Rudolfus Hubertus Hesp","s":"Hesp","a":144,"g":0},{"n":"Alexis Alejandro Sánchez Sánchez","s":"Alexis Sánchez","a":141,"g":46},{"n":"Marc Overmars","s":"Overmars","a":141,"g":19},{"n":"Gerard López Segú","s":"Gerard","a":135,"g":9},{"n":"Samuel Yves Umtiti","s":"Umtiti","a":133,"g":2},{"n":"Sylvio Mendes Campos Júnior","s":"Sylvinho","a":128,"g":3},{"n":"Ludovic Vincent Giuly","s":"Giuly","a":124,"g":26},{"n":"Nélson Cabral Semedo","s":"Semedo","a":124,"g":2},{"n":"Anssumane Fati Vieira","s":"Ansu Fati","a":123,"g":29},{"n":"Thierry Daniel Henry","s":"Henry","a":121,"g":49},{"n":"Iván de la Peña López","s":"De la Peña","a":120,"g":15},{"n":"David Villa Sánchez","s":"Villa","a":119,"g":48},{"n":"Gnégnéri Yaya Touré","s":"Yaya Touré","a":118,"g":6},{"n":"Gerard Martín Langreo","s":"Gerard Martín","a":116,"g":2},{"n":"Eiður Smári Guðjohnsen","s":"Guðjohnsen","a":114,"g":19},{"n":"Daniel Olmo Carvajal","s":"Dani Olmo","a":109,"g":22},{"n":"Andreas Bødtker Christensen","s":"Christensen","a":108,"g":5},{"n":"Philippe Coutinho Correia","s":"Coutinho","a":106,"g":25},{"n":"Marc Bartra Aregall","s":"Bartra","a":103,"g":6},{"n":"Juliano Haus Belletti","s":"Belletti","a":103,"g":1},{"n":"Antoine Griezmann","s":"Griezmann","a":102,"g":34},{"n":"Thiago Alcántara do Nascimento","s":"Thiago Alcántara","a":101,"g":11},{"n":"Arturo Erasmo Vidal Pardo","s":"Vidal","a":96,"g":11},{"n":"José Edmílson Gomes de Moraes","s":"Edmílson","a":96,"g":0},{"n":"Boudewijn Zenden","s":"Zenden","a":95,"g":3},{"n":"Jérémy Mathieu","s":"Mathieu","a":91,"g":4},{"n":"Rafael Alcántara do Nascimento","s":"Rafinha","a":90,"g":12},{"n":"José Manuel Pinto Colorado","s":"Pinto","a":90,"g":0},{"n":"Maxwell Scherrer Cabelino Andrade","s":"Maxwell","a":89,"g":2},{"n":"Cristian Tello Herrera","s":"Tello","a":86,"g":20},{"n":"João Pedro Cavaco Cancelo","s":"João Cancelo","a":86,"g":9},{"n":"Daniel García Lara","s":"Dani","a":85,"g":19},{"n":"Gianluca Zambrotta","s":"Zambrotta","a":85,"g":3},{"n":"André Filipe Tavares Gomes","s":"André Gomes","a":78,"g":3},{"n":"Gabriel Alejandro Milito","s":"Milito","a":76,"g":2},{"n":"Marc Casadó Torras","s":"Casadó","a":75,"g":1},{"n":"Claudio Andrés Bravo Muñoz","s":"Claudio Bravo","a":75,"g":0},{"n":"Roberto Óscar Bonano","s":"Bonano","a":74,"g":0},{"n":"Arthur Henrique Ramos de Oliveira Melo","s":"Arthur","a":72,"g":4},{"n":"Sergiño Gianni Dest","s":"Dest","a":72,"g":3},{"n":"Denis Suárez Fernández","s":"Denis Suárez","a":71,"g":8},{"n":"Iñigo Martínez Berridi","s":"Iñigo Martínez","a":71,"g":3},{"n":"Simão Pedro Fonseca Sabrosa","s":"Simão","a":70,"g":4},{"n":"Joan Garcia Pons","s":"Joan Garcia","a":69,"g":0},{"n":"Fábio Rochemback","s":"Rochemback","a":68,"g":4},{"n":"Martín Montoya Torralbo","s":"Montoya","a":67,"g":2},{"n":"Óscar Mingueza Garcia","s":"Mingueza","a":66,"g":2},{"n":"Alexandre Dimitri Song Billong","s":"Song","a":65,"g":1},{"n":"Winston Lloyd Bogarde","s":"Bogarde","a":61,"g":4},{"n":"Henrik Edward Larsson","s":"Larsson","a":59,"g":19},{"n":"Martin Christensen Braithwaite","s":"Braithwaite","a":58,"g":10},{"n":"Ruddy Lilian Thuram-Ulien","s":"Thuram","a":58,"g":0},{"n":"Ricard Puig Martí","s":"Riqui Puig","a":57,"g":2},{"n":"Munir El Haddadi Mohamed","s":"Munir","a":56,"g":12},{"n":"Arda Turan","s":"Arda Turan","a":55,"g":15},{"n":"Ronaldus de Boer","s":"Ronald de Boer","a":55,"g":3},{"n":"Marc Bernal Casas","s":"Bernal","a":54,"g":5},{"n":"Thomas Vermaelen","s":"Vermaelen","a":53,"g":1},{"n":"İlkay Gündoğan","s":"Gündoğan","a":51,"g":5},{"n":"Aleix Vidal Parreu","s":"Aleix Vidal","a":51,"g":4},{"n":"Francisco Alcácer García","s":"Alcácer","a":50,"g":15},{"n":"Marcus Rashford","s":"Rashford","a":49,"g":14},{"n":"José Paulo Bezerra Maciel Júnior","s":"Paulinho","a":49,"g":9},{"n":"Gaizka Mendieta Zabala","s":"Mendieta","a":49,"g":6},{"n":"José Manuel Reina Páez","s":"Reina","a":49,"g":0},{"n":"Philippe Charles Lucien Christanval","s":"Christanval","a":47,"g":0},{"n":"Zlatan Ibrahimović","s":"Ibrahimović","a":46,"g":22},{"n":"Lucas Digne","s":"Digne","a":46,"g":2},{"n":"Marcos Alonso Mendoza","s":"Marcos Alonso","a":45,"g":3},{"n":"Ignacio Peña Sotorres","s":"Iñaki Peña","a":45,"g":0},{"n":"João Félix Sequeira","s":"João Félix","a":44,"g":10},{"n":"Carles Aleñá Castillo","s":"Aleñá","a":44,"g":3},{"n":"Franck Yannick Kessié","s":"Kessié","a":43,"g":3},{"n":"Geovanni Deiberson Maurício Gómez","s":"Geovanni","a":43,"g":3},{"n":"Wojciech Tomasz Szczęsny","s":"Szczęsny","a":43,"g":0},{"n":"Memphis Depay","s":"Memphis","a":42,"g":14},{"n":"Juan Román Riquelme","s":"Riquelme","a":42,"g":6},{"n":"Francisco António Machado Mota Castro Trincão","s":"Trincão","a":42,"g":3},{"n":"Santiago Ezquerro Marín","s":"Ezquerro","a":41,"g":8},{"n":"Héctor Junior Firpo Adames","s":"Junior Firpo","a":41,"g":2},{"n":"Luis Javier García Sanz","s":"Luis García","a":39,"g":8},{"n":"Oriol Romeu Vidal","s":"Romeu","a":39,"g":0},{"n":"Alfonso Pérez Muñoz","s":"Alfonso","a":38,"g":5},{"n":"Giovani Álex dos Santos Ramírez","s":"Giovani dos Santos","a":38,"g":4},{"n":"Mark Peter Gertruda Andreas van Bommel","s":"Van Bommel","a":38,"g":4},{"n":"Emmanuel Laurent Petit","s":"Petit","a":38,"g":1},{"n":"Nicolás González Iglesias","s":"Nico","a":37,"g":2},{"n":"Aliaksandr Paŭlavič Hleb","s":"Hleb","a":36,"g":0},{"n":"Ibrahim Afellay","s":"Afellay","a":35,"g":2},{"n":"Fernando Navarro Corbacho","s":"Fernando Navarro","a":35,"g":1},{"n":"Jeffrén Isaac Suárez Bermúdez","s":"Jeffrén","a":34,"g":3},{"n":"Francesco Coco","s":"Coco","a":33,"g":1},{"n":"Sandro Ramírez Castillo","s":"Sandro","a":32,"g":7},{"n":"Jari Olavi Litmanen","s":"Litmanen","a":32,"g":4},{"n":"Francesc Arnau Grabalosa","s":"Arnau","a":32,"g":0},{"n":"Jacobus Antonius Peter Johannes Cillessen","s":"Cillessen","a":32,"g":0},{"n":"Patrik Jonas Andersson","s":"Andersson","a":31,"g":1},{"n":"Juan Isaac Cuenca López","s":"Cuenca","a":30,"g":4},{"n":"Héctor Fort García","s":"Fort","a":30,"g":0},{"n":"Miralem Pjanić","s":"Pjanić","a":30,"g":0},{"n":"Luuk de Jong","s":"De Jong","a":29,"g":7},{"n":"Pau Víctor Delgado","s":"Pau Víctor","a":29,"g":2},{"n":"Roony Bardghji","s":"Bardghji","a":28,"g":2},{"n":"Ricardo Andrade Quaresma Bernardo","s":"Quaresma","a":28,"g":1},{"n":"Jonathan dos Santos Ramírez","s":"Jonathan dos Santos","a":28,"g":0},{"n":"Pablo Torre Carral","s":"Pablo Torre","a":27,"g":5},{"n":"Emmanuel Amuneke","s":"Amunike","a":26,"g":1},{"n":"Pierre-Emerick Aubameyang","s":"Aubameyang","a":24,"g":13},{"n":"Karim-David Adeyemi","s":"Adeyemi","a":24,"g":7},{"n":"Anthony Michael Gordon","s":"Gordon","a":24,"g":6},{"n":"Malcom Filipe Silva de Oliveira","s":"Malcom","a":24,"g":4},{"n":"Albert Jorquera Fortià","s":"Jorquera","a":24,"g":0},{"n":"Gerard Deulofeu Lázaro","s":"Deulofeu","a":23,"g":2},{"n":"Frédéric Fabian William Déhu","s":"Déhu","a":23,"g":1},{"n":"José Martín Cáceres Silva","s":"Cáceres","a":23,"g":0},{"n":"Richard Philippe Dutruel","s":"Dutruel","a":22,"g":0},{"n":"Adama Traoré Diarra","s":"Adama","a":21,"g":1},{"n":"Norberto Murara Neto","s":"Neto","a":21,"g":0},{"n":"Samuel Gbenga Okunowo","s":"Okunowo","a":21,"g":0},{"n":"Edgar Steven Davids","s":"Davids","a":20,"g":1},{"n":"Rodrigo Hernández Cascante","s":"Rodri","a":20,"g":1},{"n":"Maximiliano Gastón López","s":"Maxi López","a":19,"g":2},{"n":"Moriba Kourouma Kourouma","s":"Ilaix Moriba","a":18,"g":1},{"n":"Gabriel Fernando de Jesus","s":"Gabriel Jesus","a":17,"g":9},{"n":"Vitor Hugo Roque Ferreira","s":"Vitor Roque","a":16,"g":2},{"n":"Xavier Espart Font","s":"Espart","a":16,"g":2},{"n":"Andreu Fontàs Prat","s":"Fontàs","a":16,"g":1},{"n":"Juan Pablo Sorín","s":"Sorín","a":15,"g":1},{"n":"Abdessamad Ezzalzouli","s":"Abde","a":14,"g":1},{"n":"Dmytro Anatoliyovych Chygrynskiy","s":"Chygrynskiy","a":14,"g":0},{"n":"Víctor Sánchez Mata","s":"Víctor Sánchez","a":14,"g":0},{"n":"Carles Pérez Sayol","s":"Carles Pérez","a":13,"g":2},{"n":"Sergi Samper Montaña","s":"Samper","a":13,"g":0},{"n":"Òscar López Hernández","s":"Òscar López","a":13,"g":0},{"n":"Damià Abella Pérez","s":"Damià","a":10,"g":0},{"n":"Ferran Jutglà Blanch","s":"Jutglà","a":9,"g":2},{"n":"Gerard Gumbau Garriga","s":"Gumbau","a":9,"g":0},{"n":"Sergio García de la Fuente","s":"Sergio García","a":9,"g":0},{"n":"Yusuf Demir","s":"Demir","a":9,"g":0},{"n":"Douglas Pereira dos Santos","s":"Douglas","a":8,"g":0},{"n":"Sergio Rodríguez García","s":"Rodri","a":8,"g":0},{"n":"Marc Guiu Paz","s":"Guiu","a":7,"g":2},{"n":"Héctor Bellerín Moruno","s":"Bellerín","a":7,"g":0},{"n":"Rüştü Reçber","s":"Rüştü","a":7,"g":0},{"n":"Sergio Santamaría González","s":"Santamaría","a":7,"g":0},{"n":"Brian Fariñas Pérez","s":"Fariñas","a":6,"g":0},{"n":"Demetrio Albertini","s":"Albertini","a":6,"g":0},{"n":"Fernando Macedo da Silva Rodilla","s":"Nano","a":6,"g":0},{"n":"Moussa Wagué","s":"Wagué","a":6,"g":0},{"n":"Sergi Domínguez Viloria","s":"Domínguez","a":6,"g":0},{"n":"Yerry Fernando Mina González","s":"Yerry Mina","a":6,"g":0},{"n":"José Manuel Arnaiz Díaz","s":"Arnaiz","a":5,"g":3},{"n":"Manuel Agudo Durán","s":"Nolito","a":5,"g":1},{"n":"Sergio Leonel Agüero del Castillo","s":"Agüero","a":5,"g":1},{"n":"Jean-Clair Dimitri Roger Todibo","s":"Todibo","a":5,"g":0},{"n":"Mario Alberto Rosas Montero","s":"Mario Rosas","a":5,"g":0},{"n":"Pedro Fernández Sarmiento","s":"Dro","a":5,"g":0},{"n":"Ángel Alarcón Galiot","s":"Alarcón","a":5,"g":0},{"n":"Jeison Fabián Murillo Cerón","s":"Murillo","a":4,"g":0},{"n":"Jofre Torrents Salvat","s":"Torrents","a":4,"g":0},{"n":"Jordi Masip López","s":"Masip","a":4,"g":0},{"n":"Juan Miranda González","s":"Miranda","a":4,"g":0},{"n":"Kevin-Prince Boateng","s":"Boateng","a":4,"g":0},{"n":"Marc Crosas Luque","s":"Crosas","a":4,"g":0},{"n":"Marc Muniesa Martínez","s":"Muniesa","a":4,"g":0},{"n":"Robert Enke","s":"Enke","a":4,"g":0},{"n":"Álvaro Sanz Catalán","s":"Álvaro Sanz","a":4,"g":0},{"n":"Jean Marie Dongou Tsafack","s":"Dongou","a":3,"g":1},{"n":"Víctor Vázquez Solsona","s":"Víctor Vázquez","a":3,"g":1},{"n":"Wilfrid Jaures Kaptoum Fangang","s":"Kaptoum","a":3,"g":1},{"n":"Emerson Aparecido Leite de Souza","s":"Emerson Royal","a":3,"g":0},{"n":"Ilias Akhomach Chakkour","s":"Akhomach","a":3,"g":0},{"n":"Juan Brandariz Movilla","s":"Chumi","a":3,"g":0},{"n":"Konrad de la Fuente","s":"De la Fuente","a":3,"g":0},{"n":"Marlon Santos da Silva Barbosa","s":"Marlon","a":3,"g":0},{"n":"Roberto Trashorras Gayoso","s":"Trashorras","a":3,"g":0},{"n":"Rubén Iván Martínez Andrade","s":"Rubén","a":3,"g":0},{"n":"Jofre Mateu González","s":"Jofre","a":2,"g":1},{"n":"Abraham González Casanova","s":"Abraham","a":2,"g":0},{"n":"Aitor Cantalapiedra Fernández","s":"Cantalapiedra","a":2,"g":0},{"n":"Antonio Fernández Casino","s":"Toni Fernández","a":2,"g":0},{"n":"Carles Planas Antolínez","s":"Planas","a":2,"g":0},{"n":"Daniel Tortolero Núñez","s":"Dani Tortolero","a":2,"g":0},{"n":"Dominik Livaković","s":"Livaković","a":2,"g":0},{"n":"Hamza Mohamed Abdelkarim Elsayed Selim","s":"Hamza Abdelkarim","a":2,"g":0},{"n":"Jesús Olmo Lozano","s":"Olmo","a":2,"g":0},{"n":"Joan Verdú Fernández","s":"Verdú","a":2,"g":0},{"n":"Juan del Carmen Cámara Mesa","s":"Cámara","a":2,"g":0},{"n":"Ludovic Sylvestre","s":"Ludovic","a":2,"g":0},{"n":"Marc Cardona Rovira","s":"Cardona","a":2,"g":0},{"n":"Marc Valiente Hernández","s":"Marc Valiente","a":2,"g":0},{"n":"Oier Olazábal Paredes","s":"Oier Olazábal","a":2,"g":0},{"n":"Oriol Busquets Mas","s":"Oriol Busquets","a":2,"g":0},{"n":"Pedro Mario Álvarez Abrante","s":"Mario","a":2,"g":0},{"n":"Ramón Ros Badia","s":"Ros","a":2,"g":0},{"n":"Tomás Noël Marqués Morera","s":"Marqués","a":2,"g":0},{"n":"Xavier Torres Buigues","s":"Xavi Torres","a":2,"g":0},{"n":"Àlex Campos Camí","s":"Campos","a":2,"g":0},{"n":"Álex Collado Gutiérrez","s":"Collado","a":2,"g":0},{"n":"Abel Ruiz Ortega","s":"Abel Ruiz","a":1,"g":0},{"n":"Alberto Tomás Botía Rabasco","s":"Botía","a":1,"g":0},{"n":"Aleix Garrido Cañizares","s":"Aleix Garrido","a":1,"g":0},{"n":"Alen Halilović","s":"Halilović","a":1,"g":0},{"n":"Andrea Orlandi Stabilin","s":"Orlandi","a":1,"g":0},{"n":"Andrés Cuenca Cejudo","s":"Cuenca","a":1,"g":0},{"n":"Borja López Menéndez","s":"Borja López","a":1,"g":0},{"n":"Chadi Riad Dnanou","s":"Riad","a":1,"g":0},{"n":"Cristian Hidalgo González","s":"Cristian","a":1,"g":0},{"n":"Daniel Rodríguez Crespo","s":"Dani Rodríguez","a":1,"g":0},{"n":"David Bermudo Rubio","s":"Bermudo","a":1,"g":0},{"n":"David Costas Cordal","s":"David Costas","a":1,"g":0},{"n":"David Sánchez Rodríguez","s":"David Sánchez","a":1,"g":0},{"n":"Edgar Miguel Ié","s":"Ié","a":1,"g":0},{"n":"Estanislau Pedrola Fortuny","s":"Estanis","a":1,"g":0},{"n":"Francisco Javier Martos Espigares","s":"Martos","a":1,"g":0},{"n":"Francisco Javier Peral Perianes","s":"Javito","a":1,"g":0},{"n":"Francisco José Perdomo Borges","s":"Nili","a":1,"g":0},{"n":"Francisco Montañés Claverias","s":"Montañés","a":1,"g":0},{"n":"Gai Yigaal Assulin Hazan","s":"Gai Assulin","a":1,"g":0},{"n":"Ibán Javier Cuadrado Alonso","s":"Cuadrado","a":1,"g":0},{"n":"Jonathan Soriano Casas","s":"Soriano","a":1,"g":0},{"n":"Jordi Gómez García-Penche","s":"Jordi Gómez","a":1,"g":0},{"n":"Jorge Cuenca Barreno","s":"Cuenca","a":1,"g":0},{"n":"Josep Maria Comadevall Crous","s":"Pitu Comadevall","a":1,"g":0},{"n":"José Manuel Rueda Sampedro","s":"Rueda","a":1,"g":0},{"n":"Marc Cucurella Saseta","s":"Cucurella","a":1,"g":0},{"n":"Martí Riverola Bataller","s":"Riverola","a":1,"g":0},{"n":"Matheus Fernandes Siqueira","s":"Matheus Fernandes","a":1,"g":0},{"n":"Mika Mármol Medina","s":"Mika Mármol","a":1,"g":0},{"n":"Orian Goren","s":"Goren","a":1,"g":0},{"n":"Oriol Riera Magem","s":"Oriol Riera","a":1,"g":0},{"n":"Patricio Gabarrón Gil","s":"Patric","a":1,"g":0},{"n":"Rafael Romero Serrano","s":"Fali","a":1,"g":0},{"n":"Ramón Masó Vallmajó","s":"Masó","a":1,"g":0},{"n":"Ramón Rodríguez Jiménez","s":"Monchu","a":1,"g":0},{"n":"Rubén Miño Peralta","s":"Miño","a":1,"g":0},{"n":"Sergi Gómez Solà","s":"Sergi Gómez","a":1,"g":0},{"n":"Àlex Carbonell Vallés","s":"Carbonell","a":1,"g":0},{"n":"Álvaro Cortés Moyano","s":"Cortés","a":1,"g":0}]},"realmadrid":{"name":"ريال مدريد","players":[{"n":"Raúl","s":"","a":741,"g":323},{"n":"Iker Casillas","s":"I. Casillas","a":725,"g":0},{"n":"Manolo Sanchís","s":"M. Sanchís","a":710,"g":41},{"n":"Sergio Ramos","s":"S. Ramos","a":671,"g":101},{"n":"Karim Benzema","s":"K. Benzema","a":648,"g":354},{"n":"Fernando Hierro","s":"F. Hierro","a":602,"g":128},{"n":"Luka Modrić","s":"L. Modrić","a":597,"g":43},{"n":"Marcelo","s":"","a":546,"g":38},{"n":"Guti","s":"","a":542,"g":77},{"n":"Roberto Carlos","s":"","a":527,"g":69},{"n":"Toni Kroos","s":"T. Kroos","a":465,"g":28},{"n":"Dani Carvajal","s":"","a":452,"g":14},{"n":"Cristiano Ronaldo","s":"C. Ronaldo","a":438,"g":450},{"n":"Lucas Vázquez","s":"L. Vázquez","a":402,"g":38},{"n":"Federico Valverde","s":"F. Valverde","a":395,"g":45},{"n":"Vinícius Júnior","s":"Vinicius Junior","a":394,"g":133},{"n":"Míchel Salgado","s":"M. Salgado","a":371,"g":5},{"n":"Nacho","s":"","a":364,"g":16},{"n":"Raphaël Varane","s":"R. Varane","a":360,"g":17},{"n":"Thibaut Courtois","s":"T. Courtois","a":356,"g":0},{"n":"Isco","s":"","a":353,"g":53},{"n":"Iván Helguera","s":"I. Helguera","a":346,"g":33},{"n":"Casemiro","s":"","a":336,"g":31},{"n":"Pepe","s":"","a":334,"g":15},{"n":"Rodrygo","s":"","a":297,"g":71},{"n":"Marco Asensio","s":"M. Asensio","a":286,"g":61},{"n":"Fernando Morientes","s":"F. Morientes","a":272,"g":100},{"n":"Gonzalo Higuaín","s":"G. Higuaín","a":264,"g":121},{"n":"Gareth Bale","s":"G. Bale","a":258,"g":106},{"n":"Luís Figo","s":"","a":245,"g":58},{"n":"Eduardo Camavinga","s":"E. Camavinga","a":243,"g":7},{"n":"Álvaro Arbeloa","s":"","a":238,"g":6},{"n":"Xabi Alonso","s":"X. Alonso","a":236,"g":6},{"n":"Fernando Redondo","s":"","a":228,"g":5},{"n":"Zinedine Zidane","s":"Z. Zidane","a":227,"g":49},{"n":"Dani Ceballos","s":"D. Ceballos","a":215,"g":7},{"n":"Aurélien Tchouaméni","s":"A. Tchouaméni","a":212,"g":7},{"n":"Ferland Mendy","s":"F. Mendy","a":212,"g":6},{"n":"Santiago Solari","s":"S. Solari","a":209,"g":22},{"n":"Éder Militão","s":"","a":199,"g":14},{"n":"Antonio Rüdiger","s":"A. Rüdiger","a":194,"g":11},{"n":"Ángel Di María","s":"","a":190,"g":36},{"n":"Ronaldo","s":"","a":177,"g":104},{"n":"Brahim Díaz","s":"B. Díaz","a":176,"g":22},{"n":"Francisco Pavón","s":"F. Pavón","a":167,"g":3},{"n":"Jude Bellingham","s":"J. Bellingham","a":163,"g":55},{"n":"Keylor Navas","s":"K. Navas","a":162,"g":0},{"n":"Sami Khedira","s":"S. Khedira","a":161,"g":9},{"n":"Sávio","s":"","a":160,"g":30},{"n":"Clarence Seedorf","s":"","a":159,"g":20},{"n":"David Beckham","s":"D. Beckham","a":159,"g":20},{"n":"Mesut Özil","s":"M. Özil","a":159,"g":27},{"n":"Steve McManaman","s":"S. McManaman","a":158,"g":14},{"n":"Aitor Karanka","s":"A. Karanka","a":149,"g":0},{"n":"Claude Makélélé","s":"C. Makélélé","a":145,"g":2},{"n":"Robinho","s":"","a":137,"g":35},{"n":"Arda Güler","s":"A. Güler","a":134,"g":24},{"n":"Raúl Bravo","s":"R. Bravo","a":133,"g":4},{"n":"David Alaba","s":"D. Alaba","a":131,"g":5},{"n":"Kylian Mbappé","s":"K. Mbappé","a":127,"g":111},{"n":"James Rodríguez","s":"J. Rodríguez","a":125,"g":37},{"n":"Mahamadou Diarra","s":"M. Diarra","a":125,"g":4},{"n":"Fernando Gago","s":"F. Gago","a":121,"g":1},{"n":"Kaká","s":"","a":120,"g":29},{"n":"Bodo Illgner","s":"B. Illgner","a":119,"g":0},{"n":"Fabio Cannavaro","s":"F. Cannavaro","a":118,"g":1},{"n":"Raúl Albiol","s":"R. Albiol","a":118,"g":2},{"n":"Lassana Diarra","s":"L. Diarra","a":117,"g":1},{"n":"Fran García","s":"F. García","a":109,"g":3},{"n":"Mateo Kovačić","s":"M. Kovačić","a":109,"g":3},{"n":"Fábio Coentrão","s":"F. Coentrão","a":106,"g":1},{"n":"Albert Celades","s":"A. Celades","a":101,"g":5},{"n":"Esteban Granero","s":"E. Granero","a":96,"g":5},{"n":"Ruud van Nistelrooy","s":"R. van Nistelrooy","a":96,"g":64},{"n":"Iván Campo","s":"I. Campo","a":95,"g":1},{"n":"Álvaro Morata","s":"","a":95,"g":31},{"n":"Jesé","s":"","a":94,"g":18},{"n":"Asier Illarramendi","s":"A. Illarramendi","a":90,"g":3},{"n":"Mariano Díaz","s":"M. Díaz","a":84,"g":12},{"n":"Christian Karembeu","s":"","a":82,"g":4},{"n":"Pedro Munitis","s":"P. Munitis","a":81,"g":5},{"n":"Raúl Asencio","s":"R. Asencio","a":79,"g":2},{"n":"Júlio Baptista","s":"J. Baptista","a":78,"g":13},{"n":"José Callejón","s":"J. Callejón","a":77,"g":20},{"n":"Ricardo Carvalho","s":"R. Carvalho","a":77,"g":3},{"n":"Andriy Lunin","s":"A. Lunin","a":76,"g":0},{"n":"Eden Hazard","s":"E. Hazard","a":76,"g":7},{"n":"Geremi","s":"","a":76,"g":2},{"n":"Flávio Conceição","s":"F. Conceição","a":74,"g":2},{"n":"Diego López","s":"D. López","a":73,"g":0},{"n":"Rafael van der Vaart","s":"R. van der Vaart","a":73,"g":12},{"n":"Miguel Torres","s":"M. Torres","a":70,"g":0},{"n":"Esteban Cambiasso","s":"E. Cambiasso","a":67,"g":1},{"n":"Wesley Sneijder","s":"W. Sneijder","a":66,"g":11},{"n":"Arjen Robben","s":"A. Robben","a":65,"g":13},{"n":"Royston Drenthe","s":"R. Drenthe","a":65,"g":4},{"n":"Dean Huijsen","s":"D. Huijsen","a":64,"g":3},{"n":"Gabriel Heinze","s":"G. Heinze","a":60,"g":3},{"n":"César Sánchez","s":"C. Sánchez","a":59,"g":0},{"n":"Javier Portillo","s":"J. Portillo","a":59,"g":17},{"n":"Álvaro Mejía","s":"","a":57,"g":1},{"n":"Danilo","s":"","a":56,"g":3},{"n":"Álvaro Carreras","s":"","a":53,"g":3},{"n":"Endrick","s":"","a":51,"g":8},{"n":"Gonzalo García","s":"G. García","a":51,"g":13},{"n":"Joselu","s":"","a":51,"g":20},{"n":"Luka Jović","s":"L. Jović","a":51,"g":3},{"n":"Thomas Gravesen","s":"T. Gravesen","a":49,"g":1},{"n":"Álvaro Odriozola","s":"","a":49,"g":3},{"n":"Trent Alexander-Arnold","s":"T. Alexander-Arnold","a":47,"g":0},{"n":"Michael Owen","s":"M. Owen","a":45,"g":16},{"n":"Kiko Casilla","s":"K. Casilla","a":43,"g":0},{"n":"Walter Samuel","s":"W. Samuel","a":40,"g":2},{"n":"Marcos Llorente","s":"M. Llorente","a":39,"g":2},{"n":"Borja Fernández","s":"B. Fernández","a":38,"g":0},{"n":"José Antonio Reyes †","s":"J. Reyes","a":38,"g":7},{"n":"Óscar Miñambres","s":"","a":37,"g":0},{"n":"Franco Mastantuono","s":"F. Mastantuono","a":35,"g":3},{"n":"Jesús Vallejo","s":"J. Vallejo","a":35,"g":1},{"n":"Michael Essien","s":"M. Essien","a":35,"g":2},{"n":"Emerson","s":"","a":34,"g":1},{"n":"Borja Mayoral","s":"B. Mayoral","a":33,"g":7},{"n":"Chicharito","s":"","a":33,"g":9},{"n":"Júlio César","s":"","a":33,"g":0},{"n":"Nicolas Anelka","s":"","a":33,"g":7},{"n":"Cicinho","s":"","a":32,"g":3},{"n":"Javi García","s":"J. García","a":32,"g":0},{"n":"Christoph Metzelder","s":"C. Metzelder","a":31,"g":0},{"n":"Ezequiel Garay","s":"E. Garay","a":31,"g":1},{"n":"Javier Saviola","s":"J. Saviola","a":31,"g":5},{"n":"Antonio Cassano","s":"A. Cassano","a":29,"g":4},{"n":"Roberto Soldado","s":"R. Soldado","a":27,"g":4},{"n":"Rubén de la Red","s":"R. de la Red","a":27,"g":3},{"n":"Pablo García","s":"P. García","a":26,"g":0},{"n":"Álvaro Benito","s":"","a":24,"g":2},{"n":"Marc Cucurella","s":"M. Cucurella","a":23,"g":0},{"n":"Théo Hernandez","s":"T. Hernández","a":23,"g":0},{"n":"Yan Diomande","s":"Y. Diomande","a":23,"g":5},{"n":"Emmanuel Adebayor","s":"E. Adebayor","a":22,"g":8},{"n":"Perica Ognjenović","s":"P. Ognjenovic","a":22,"g":1},{"n":"Sergio Reguilón","s":"S. Reguilón","a":22,"g":0},{"n":"Bernardo Silva","s":"B. Silva","a":20,"g":2},{"n":"Carlos Diogo","s":"C. Diogo","a":20,"g":0},{"n":"Kepa Arrizabalaga","s":"K. Arrizabalaga","a":20,"g":0},{"n":"Klaas-Jan Huntelaar","s":"K. Huntelaar","a":20,"g":8},{"n":"Elvir Baljić","s":"E. Baljic","a":19,"g":1},{"n":"Antonio Adán","s":"A. Adán","a":18,"g":0},{"n":"Ibrahima Konaté","s":"I. Konaté","a":18,"g":0},{"n":"Thiago Pitarch","s":"T. Pitarch","a":18,"g":0},{"n":"Achraf Hakimi","s":"A. Hakimi","a":17,"g":2},{"n":"Carlos Espí","s":"C. Espí","a":17,"g":6},{"n":"Denzel Dumfries","s":"D. Dumfries","a":16,"g":1},{"n":"Rubén González","s":"R. González","a":16,"g":0},{"n":"Antonio Núñez","s":"A. Núñez","a":15,"g":1},{"n":"Javi Balboa","s":"","a":15,"g":2},{"n":"Sergio Canales","s":"S. Canales","a":15,"g":0},{"n":"Jonathan Woodgate","s":"J. Woodgate","a":14,"g":1},{"n":"Meca","s":"","a":14,"g":1},{"n":"Pedro León","s":"P. León","a":14,"g":2},{"n":"Sergio Arribas","s":"S. Arribas","a":14,"g":1},{"n":"Tote","s":"","a":14,"g":6},{"n":"Albano Bizzarri","s":"","a":12,"g":0},{"n":"Hamit Altıntop","s":"H. Altıntop","a":12,"g":1},{"n":"Jerzy Dudek","s":"J. Dudek","a":12,"g":0},{"n":"Juanfran","s":"","a":11,"g":0},{"n":"Martin Ødegaard","s":"M. Ødegaard","a":11,"g":0},{"n":"Miguel Gutiérrez","s":"M. Gutiérrez","a":10,"g":0},{"n":"Nuri Şahin","s":"N. Şahin","a":10,"g":1},{"n":"Álvaro Rodríguez","s":"","a":10,"g":1},{"n":"Alberto Rivera","s":"A. Rivera","a":9,"g":1},{"n":"Alphonse Areola","s":"A. Areola","a":9,"g":0},{"n":"Lucas Silva","s":"L. Silva","a":9,"g":0},{"n":"Rolando Zárate","s":"","a":9,"g":3},{"n":"Javier Dorado †","s":"","a":8,"g":0},{"n":"Nico Paz","s":"","a":8,"g":1},{"n":"César Palacios","s":"C. Palacios","a":7,"g":0},{"n":"Denis Cheryshev","s":"D. Cheryshev","a":7,"g":1},{"n":"Manuel Ángel","s":"","a":7,"g":0},{"n":"Samuel Eto'o","s":"","a":7,"g":0},{"n":"Alberto Bueno","s":"A. Bueno","a":6,"g":1},{"n":"Antonio Blanco","s":"A. Blanco","a":6,"g":0},{"n":"Jacobo Ramón","s":"J. Ramón","a":6,"g":1},{"n":"José Manuel Jurado","s":"J. Jurado","a":6,"g":0},{"n":"Dani Parejo","s":"D. Parejo","a":5,"g":0},{"n":"David Aganzo","s":"","a":5,"g":0},{"n":"Javi Sánchez","s":"J. Sánchez","a":5,"g":1},{"n":"Jordi López","s":"J. López","a":5,"g":0},{"n":"Jorge Cestero","s":"J. Cestero","a":5,"g":0},{"n":"Álvaro Medrán","s":"","a":5,"g":1},{"n":"Álvaro Tejero","s":"","a":5,"g":0},{"n":"Cristo González","s":"","a":4,"g":1},{"n":"David Jiménez","s":"D. Jiménez","a":4,"g":0},{"n":"José Rodríguez","s":"J. Rodríguez","a":4,"g":1},{"n":"Mario Martín","s":"M. Martín","a":4,"g":0},{"n":"Marvin Park","s":"M. Park","a":4,"g":0},{"n":"Miguel Ángel Nieto","s":"M. Nieto","a":4,"g":0},{"n":"Valdo","s":"","a":4,"g":0},{"n":"Víctor Muñoz","s":"V. Muñoz","a":4,"g":0},{"n":"Chema Andrés","s":"C. Andrés","a":3,"g":0},{"n":"Daniel Yáñez","s":"D. Yáñez","a":3,"g":0},{"n":"Diego Llorente","s":"D. Llorente","a":3,"g":0},{"n":"Hugo Duro","s":"","a":3,"g":0},{"n":"Lorenzo Aguado","s":"L. Aguado","a":3,"g":0},{"n":"Miguel Palanca","s":"M. Palanca","a":3,"g":0},{"n":"Peter González","s":"","a":3,"g":0},{"n":"Víctor Chust","s":"V. Chust","a":3,"g":0},{"n":"Borja Valero","s":"B. Valero","a":2,"g":0},{"n":"Carlos Aranda","s":"C. Aranda","a":2,"g":0},{"n":"Carlos Sánchez","s":"C. Sánchez","a":2,"g":0},{"n":"David Mateos","s":"D. Mateos","a":2,"g":0},{"n":"Diego Aguado","s":"D. Aguado","a":2,"g":0},{"n":"Fernando Pacheco","s":"F. Pacheco","a":2,"g":0},{"n":"Franchu","s":"","a":2,"g":0},{"n":"Javier Paredes","s":"J. Paredes","a":2,"g":0},{"n":"Jesús Fernández","s":"J. Fernández","a":2,"g":0},{"n":"Juanfran","s":"","a":2,"g":0},{"n":"Juanjo Olalla","s":"J. Olalla","a":2,"g":0},{"n":"Julien Faubert","s":"J. Faubert","a":2,"g":0},{"n":"Luca Zidane","s":"L. Zidane","a":2,"g":0},{"n":"Mario Gila","s":"M. Gila","a":2,"g":0},{"n":"Miguel Palencia","s":"M. Palencia","a":2,"g":0},{"n":"Álex Fernández","s":"","a":2,"g":0},{"n":"Álex Pérez","s":"","a":2,"g":0},{"n":"Adrián Martín","s":"A. Martín","a":1,"g":0},{"n":"Daniel Mesonero","s":"D. Mesonero","a":1,"g":0},{"n":"Enrique Corrales","s":"E. Corrales","a":1,"g":0},{"n":"Enzo Zidane","s":"E. Zidane","a":1,"g":1},{"n":"Fabinho","s":"","a":1,"g":0},{"n":"Fernando Fernández","s":"","a":1,"g":0},{"n":"Fran González","s":"F. González","a":1,"g":0},{"n":"Gary Kagelmacher","s":"G. Kagelmacher","a":1,"g":0},{"n":"Jaime Seoane","s":"J. Seoane","a":1,"g":0},{"n":"Javier Muñoz","s":"","a":1,"g":0},{"n":"Jordi Codina","s":"J. Codina","a":1,"g":0},{"n":"Jorge Casado","s":"J. Casado","a":1,"g":0},{"n":"Jotha","s":"","a":1,"g":0},{"n":"Juan Carlos","s":"","a":1,"g":0},{"n":"Juanmi Latasa","s":"J. Latasa","a":1,"g":0},{"n":"Luis García","s":"L. García","a":1,"g":0},{"n":"Luismi Quezada","s":"L. Quezada","a":1,"g":0},{"n":"Manu Serrano","s":"M. Serrano","a":1,"g":0},{"n":"Marcos Alonso","s":"M. Alonso","a":1,"g":0},{"n":"Marcos Tébar","s":"M. Tébar","a":1,"g":0},{"n":"Omar Mascarell","s":"O. Mascarell","a":1,"g":0},{"n":"Oscar Naasei","s":"O. Naasei","a":1,"g":0},{"n":"Pablo Sarabia","s":"P. Sarabia","a":1,"g":0},{"n":"Pedro Mendes","s":"P. Mendes","a":1,"g":0},{"n":"Pedro Mosquera","s":"P. Mosquera","a":1,"g":0},{"n":"Philipp Lienhart","s":"P. Lienhart","a":1,"g":0},{"n":"Raúl de Tomás","s":"R. de Tomás","a":1,"g":0},{"n":"Riki","s":"","a":1,"g":0},{"n":"Rubén Yáñez","s":"R. Yáñez","a":1,"g":0},{"n":"Sergio Santos","s":"S. Santos","a":1,"g":0},{"n":"Tomás Mejías","s":"T. Mejías","a":1,"g":0},{"n":"Vinicius Tobias","s":"V. Tobias","a":1,"g":0},{"n":"Víctor Valdepeñas","s":"V. Valdepeñas","a":1,"g":0},{"n":"Willian José","s":"","a":1,"g":0},{"n":"Álvaro Carrillo","s":"","a":1,"g":0},{"n":"Álvaro Fidalgo","s":"","a":1,"g":0},{"n":"Álvaro Leiva","s":"","a":1,"g":0},{"n":"Ángel Carvajal","s":"","a":1,"g":0},{"n":"Óscar Rodríguez","s":"","a":1,"g":0}]},"ahly":{"name":"الأهلي","players":[{"n":"Hossam Ashour","s":"","a":505,"g":3},{"n":"Mohamed Hany","s":"M. Hany","a":411,"g":9},{"n":"Wael Gomaa","s":"W. Gomaa","a":379,"g":15},{"n":"Essam El Hadary","s":"E. El Hadary","a":368,"g":0},{"n":"Ahmed Fathi","s":"","a":360,"g":24},{"n":"Mohamed El Shenawy","s":"M. El Shenawy","a":356,"g":0},{"n":"Hady Khashaba","s":"H. Khashaba","a":347,"g":29},{"n":"Amr El Solia","s":"A. El Solia","a":343,"g":34},{"n":"Ramy Rabia","s":"R. Rabia","a":339,"g":18},{"n":"Hussein El Shahat","s":"H. El Shahat","a":320,"g":72},{"n":"Emad Meteb","s":"","a":319,"g":124},{"n":"Shady Mohamed","s":"S. Mohamed","a":316,"g":12},{"n":"Walid Soliman","s":"","a":310,"g":72},{"n":"Ali Maâloul","s":"A. Maâloul","a":293,"g":51},{"n":"Mohamed Aboutreika","s":"M. Aboutreika","a":287,"g":125},{"n":"Ahmed El Sayed","s":"A. El Sayed","a":286,"g":5},{"n":"Hossam Ghaly","s":"H. Ghaly","a":283,"g":13},{"n":"Afsha","s":"","a":282,"g":48},{"n":"Sherif Ekramy","s":"S. Ekramy","a":269,"g":0},{"n":"Aliou Dieng","s":"A. Dieng","a":250,"g":8},{"n":"Yasser Ibrahim","s":"","a":247,"g":14},{"n":"Mohamed Barakat","s":"M. Barakat","a":244,"g":60},{"n":"Abdallah El Said","s":"","a":240,"g":70},{"n":"Taher Mohamed","s":"T. Mohamed","a":228,"g":30},{"n":"Saad Samir","s":"","a":226,"g":13},{"n":"Ayman Ashraf","s":"A. Ashraf","a":215,"g":5},{"n":"Gilberto","s":"","a":206,"g":8},{"n":"Mohamed Naguib","s":"M. Naguib","a":196,"g":5},{"n":"Yasser Rayan","s":"Y. Rayan","a":185,"g":4},{"n":"Sayed Abdelhafiz","s":"","a":175,"g":31},{"n":"Walid Salah Eldin","s":"W. Salah Eldin","a":173,"g":29},{"n":"Mohamed Sherif","s":"M. Sherif","a":171,"g":61},{"n":"Marwan Ateya","s":"M. Ateya","a":169,"g":4},{"n":"Osama Hosny","s":"O. Hosny","a":166,"g":55},{"n":"Flávio","s":"","a":161,"g":58},{"n":"Ibrahim Hassan","s":"I. Hassan","a":161,"g":22},{"n":"Junior Ajayi","s":"J. Ajayi","a":161,"g":41},{"n":"Akram Tawfik","s":"A. Tawfik","a":160,"g":3},{"n":"Hamdy Fathy","s":"H. Fathy","a":155,"g":14},{"n":"Hossam Hassan","s":"H. Hassan","a":155,"g":78},{"n":"Mohamed Shawky","s":"M. Shawky","a":154,"g":14},{"n":"Sayed Moawad","s":"S. Moawad","a":154,"g":2},{"n":"Momen Zakaria","s":"M. Zakaria","a":148,"g":41},{"n":"Moshir Hanafi","s":"M. Hanafi","a":148,"g":4},{"n":"Kahraba","s":"","a":144,"g":48},{"n":"Hesham Hanafi","s":"H. Hanafi","a":142,"g":14},{"n":"Trezeguet","s":"","a":137,"g":26},{"n":"Ahmed Belal","s":"A. Belal","a":136,"g":66},{"n":"Hassan Mostafa","s":"H. Mostafa","a":133,"g":8},{"n":"Ahmed Kouka","s":"","a":131,"g":4},{"n":"Ramadan Sobhi","s":"R. Sobhi","a":123,"g":24},{"n":"Sabri Rahil","s":"","a":123,"g":0},{"n":"Khaled Bebo","s":"","a":120,"g":33},{"n":"Ahmed Shedid Kenawi","s":"A. Kenawi","a":117,"g":2},{"n":"Islam El Shater","s":"I. El Shater","a":117,"g":1},{"n":"Amr Gamal","s":"","a":116,"g":35},{"n":"Emam Ashour","s":"E. Ashour","a":115,"g":33},{"n":"Mohamed Abdelmonem","s":"M. Abdelmonem","a":115,"g":8},{"n":"Ibrahim Said","s":"I. Said","a":114,"g":20},{"n":"Marwan Mohsen","s":"M. Mohsen","a":112,"g":23},{"n":"Sherif Abdel-Fadil","s":"S. Abdel-Fadil","a":112,"g":4},{"n":"Ahmed Abdelkader","s":"A. Abdelkader","a":111,"g":20},{"n":"Percy Tau","s":"","a":110,"g":27},{"n":"Alaa Ibrahim","s":"A. Ibrahim","a":103,"g":39},{"n":"Karim Fouad","s":"K. Fouad","a":102,"g":7},{"n":"Ahmed Adel","s":"","a":101,"g":0},{"n":"Gedo","s":"","a":99,"g":24},{"n":"Mohamed Gouda","s":"M. Gouda","a":99,"g":16},{"n":"Salah Mohsen","s":"","a":99,"g":18},{"n":"Ahmed Sedik","s":"A. Sedik","a":95,"g":4},{"n":"Karim Nedved","s":"","a":94,"g":7},{"n":"Ahmed Hassan","s":"","a":90,"g":18},{"n":"Moataz Eno","s":"","a":89,"g":3},{"n":"Walid Azaro","s":"W. Azaro","a":89,"g":41},{"n":"Shehab Ahmed","s":"","a":85,"g":6},{"n":"Oufa Shobeir","s":"","a":83,"g":0},{"n":"Amir Abdelhamid","s":"A. Abdelhamid","a":81,"g":0},{"n":"Ali Maher","s":"","a":79,"g":25},{"n":"Mohamed Emara","s":"M. Emara","a":74,"g":2},{"n":"Saleh Gomaa","s":"S. Gomaa","a":74,"g":12},{"n":"Basem Ali","s":"","a":73,"g":1},{"n":"Wael Reyad","s":"W. Reyad","a":73,"g":7},{"n":"Achraf Bencharki","s":"A. Bencharki","a":72,"g":17},{"n":"Ahmed Abou-Mosalem","s":"","a":67,"g":4},{"n":"Ahmed Shokry","s":"A. Shokry","a":67,"g":7},{"n":"Mohamed Fadl","s":"M. Fadl","a":64,"g":21},{"n":"Anis Boujelbene","s":"A. Boujelbene","a":63,"g":0},{"n":"El Sayed Hamdi","s":"E. Hamdi","a":63,"g":12},{"n":"Mohamed Farouk","s":"","a":63,"g":15},{"n":"Wessam Abou Ali","s":"W. Abou Ali","a":60,"g":38},{"n":"Ahmed El Sheikh","s":"A. El Sheikh","a":59,"g":13},{"n":"Mahmoud Metwaly","s":"","a":59,"g":2},{"n":"Ahmed Abdelzaher","s":"A. Abdelzaher","a":56,"g":12},{"n":"Ahmed Hegazy","s":"A. Hegazy","a":56,"g":2},{"n":"Dominique Da Sylva","s":"D. Da Sylva","a":55,"g":6},{"n":"Reda Shehata","s":"R. Shehata","a":55,"g":5},{"n":"Khaled Abdelfattah","s":"K. Abdelfattah","a":54,"g":0},{"n":"Mohamed Samir","s":"M. Samir","a":54,"g":2},{"n":"Islam Mohareb","s":"I. Mohareb","a":53,"g":8},{"n":"Badr Benoun","s":"B. Benoun","a":52,"g":4},{"n":"Zizo","s":"","a":51,"g":14},{"n":"Mahmoud Wahid","s":"M. Wahid","a":49,"g":0},{"n":"Ahmad Hassan Nasr","s":"A. Nasr","a":48,"g":4},{"n":"Hesham Mohamed","s":"","a":48,"g":1},{"n":"Hussein Shokry","s":"H. Shokry","a":48,"g":1},{"n":"Hussein El Sayed","s":"H. El Sayed","a":47,"g":4},{"n":"Said Abdelaziz","s":"S. Abdelaziz","a":47,"g":4},{"n":"Geraldo","s":"","a":45,"g":5},{"n":"Ali Lotfi","s":"","a":44,"g":0},{"n":"Mido Gaber","s":"","a":44,"g":4},{"n":"Nasser Maher","s":"","a":44,"g":3},{"n":"Reda Slim","s":"","a":44,"g":5},{"n":"Mohamed Abdelwahab","s":"M. Abdelwahab","a":43,"g":6},{"n":"Hossam Hassan","s":"H. Hassan","a":41,"g":4},{"n":"Nejc Gradišar","s":"N. Gradišar","a":41,"g":11},{"n":"Ramy Adel","s":"","a":41,"g":0},{"n":"Beckham","s":"","a":40,"g":0},{"n":"Omar Kamal","s":"","a":40,"g":4},{"n":"Yassin Marei","s":"","a":40,"g":3},{"n":"Achraf Dari","s":"A. Dari","a":39,"g":1},{"n":"Ahmed Hamoudi","s":"","a":38,"g":2},{"n":"Ahmed Manga","s":"","a":38,"g":2},{"n":"Karim El Debes","s":"K. El Debes","a":37,"g":0},{"n":"Mohamed Ali Ben Romdhane","s":"M. Ben Romdhane","a":36,"g":2},{"n":"Moussa Yédan","s":"M. Yédan","a":36,"g":2},{"n":"Yasser Radwan","s":"Y. Radwan","a":36,"g":3},{"n":"Ahmed Ali","s":"","a":35,"g":0},{"n":"Malick Evouna","s":"M. Evouna","a":35,"g":15},{"n":"John Antwi","s":"J. Antwi","a":33,"g":11},{"n":"Mostafa Kamal","s":"M. Kamal","a":33,"g":0},{"n":"Mohamed Rizk","s":"","a":32,"g":1},{"n":"Mohamed Sedik","s":"M. Sedik","a":32,"g":2},{"n":"Anthony Modeste","s":"A. Modeste","a":31,"g":6},{"n":"Mohamed Fakhri","s":"","a":31,"g":0},{"n":"Walter Bwalya","s":"W. Bwalya","a":31,"g":5},{"n":"Ahmed Adel","s":"A. Adel","a":30,"g":0},{"n":"Adel Mostafa","s":"A. Mostafa","a":29,"g":2},{"n":"Ahmed Reda","s":"","a":29,"g":3},{"n":"Luís Miquissone","s":"L. Miquissone","a":29,"g":5},{"n":"Isaac Lawal","s":"I. Lawal","a":28,"g":2},{"n":"Sherif Hazem","s":"S. Hazem","a":28,"g":0},{"n":"Tarek El Said","s":"T. El Said","a":28,"g":0},{"n":"Mohamed Sharaf","s":"M. Sharaf","a":27,"g":1},{"n":"Omar El Saaiy","s":"O. El Saaiy","a":26,"g":5},{"n":"Ahmed Raouf","s":"A. Raouf","a":25,"g":3},{"n":"Aliou Badji","s":"A. Badji","a":25,"g":4},{"n":"Mohamed Abdallah","s":"","a":25,"g":0},{"n":"Aboul-Magd Mostafa","s":"A. Mostafa","a":24,"g":0},{"n":"Hany El Egeizy","s":"H. El Egeizy","a":24,"g":4},{"n":"Yakubu Yusif","s":"Y. Yusif","a":24,"g":3},{"n":"Abdallah Farouk","s":"A. Farouk","a":23,"g":0},{"n":"Forkey Doe","s":"F. Doe","a":23,"g":4},{"n":"Yahia Attiyat Allah","s":"Y. Attiyat Allah","a":23,"g":1},{"n":"Mohamed Ashraf","s":"","a":22,"g":0},{"n":"Salif Coulibaly","s":"S. Coulibaly","a":22,"g":3},{"n":"Ziad Tarek","s":"Z. Tarek","a":22,"g":3},{"n":"Ahmed Kendouci","s":"A. Kendouci","a":21,"g":2},{"n":"Mohamed Talaat","s":"M. Talaat","a":21,"g":3},{"n":"Mostafa El Aash","s":"M. El Aash","a":21,"g":0},{"n":"Ramzi Saleh","s":"R. Saleh","a":21,"g":0},{"n":"Karim Bambo","s":"","a":20,"g":2},{"n":"Shady Hussein","s":"S. Hussein","a":20,"g":1},{"n":"Akwetey Mensah","s":"","a":19,"g":0},{"n":"Marwan Otaka","s":"","a":19,"g":2},{"n":"Mohamed Mahmoud","s":"M. Mahmoud","a":19,"g":1},{"n":"Mostafa Shebeita","s":"M. Shebeita","a":19,"g":1},{"n":"Saladin Said","s":"S. Said","a":19,"g":4},{"n":"Ahmed Hamdi","s":"A. Hamdi","a":18,"g":2},{"n":"Bruno Sávio","s":"","a":18,"g":2},{"n":"Hady Reyad","s":"H. Reyad","a":18,"g":2},{"n":"Mohamed Abdallah","s":"M. Abdallah","a":18,"g":0},{"n":"Soufiane Benjdida","s":"S. Benjdida","a":18,"g":1},{"n":"Avelino Lopes","s":"A. Lopes","a":17,"g":1},{"n":"Hussein Yasser","s":"","a":17,"g":1},{"n":"Rafael Castillo","s":"R. Castillo","a":17,"g":3},{"n":"Sunday Chibuike","s":"","a":17,"g":1},{"n":"Mohamed Shokry","s":"M. Shokry","a":16,"g":0},{"n":"Samaka","s":"","a":16,"g":0},{"n":"Cristo","s":"","a":15,"g":0},{"n":"Phakamani Mahlambi","s":"P. Mahlambi","a":15,"g":1},{"n":"Rafaat Khalil","s":"R. Khalil","a":15,"g":2},{"n":"Abdelilah Galal","s":"","a":14,"g":1},{"n":"Ahmed Radwan","s":"A. Radwan","a":14,"g":1},{"n":"Ali Mahmoud","s":"A. Mahmoud","a":14,"g":2},{"n":"Robert Akaruye","s":"R. Akaruye","a":14,"g":1},{"n":"Amir Sayoud","s":"A. Sayoud","a":13,"g":0},{"n":"Binho","s":"","a":13,"g":3},{"n":"Mahmoud Samir","s":"M. Samir","a":13,"g":1},{"n":"Peter Ebimobowei","s":"P. Ebimobowei","a":13,"g":3},{"n":"Rami Said","s":"","a":13,"g":0},{"n":"Ahmed Sayed Gharib","s":"A. Gharib","a":12,"g":4},{"n":"Mido","s":"","a":12,"g":1},{"n":"Mounsef Bakrar","s":"M. Bakrar","a":12,"g":1},{"n":"Nano","s":"","a":12,"g":0},{"n":"Omar Moawad","s":"","a":12,"g":2},{"n":"Reda El Weeshi","s":"R. El Weeshi","a":12,"g":0},{"n":"Souleymane Coulibaly","s":"S. Coulibaly","a":12,"g":6},{"n":"Youssef Belammari","s":"Y. Belammari","a":12,"g":0},{"n":"Afroto","s":"","a":11,"g":2},{"n":"Ahmed Salah Hosny","s":"A. Hosny","a":11,"g":4},{"n":"Felix","s":"","a":11,"g":1},{"n":"Fábio Júnior","s":"","a":11,"g":2},{"n":"Mohamed Farouk","s":"M. Farouk","a":11,"g":0},{"n":"Mosaad Awad","s":"M. Awad","a":11,"g":0},{"n":"Tawfik Mohamed","s":"T. Mohamed","a":11,"g":0},{"n":"Ahmed Hassan Farag","s":"A. Hassan Farag","a":10,"g":1},{"n":"Ahmed Yasser Rayan","s":"A. Rayan","a":10,"g":0},{"n":"Ahmed Eid","s":"","a":9,"g":0},{"n":"Ahmed Galal","s":"A. Galal","a":9,"g":3},{"n":"Hamza Abdelkarim","s":"H. Abdelkarim","a":9,"g":0},{"n":"Henry Makinwa","s":"H. Makinwa","a":9,"g":2},{"n":"Islam Roshdi","s":"","a":9,"g":3},{"n":"Mahmoud Aboul-Saoud","s":"M. Aboul-Saoud","a":9,"g":0},{"n":"Mido Nabil","s":"M. Nabil","a":9,"g":0},{"n":"Abdelhamid Shabana","s":"A. Shabana","a":8,"g":1},{"n":"Ahmed Khairy","s":"A. Khairy","a":8,"g":0},{"n":"Hussein Amin","s":"H. Amin","a":8,"g":0},{"n":"Samir Mohamed","s":"S. Mohamed","a":8,"g":0},{"n":"Ahmed Sayed","s":"","a":7,"g":0},{"n":"Amar Hamdy","s":"A. Hamdy","a":7,"g":0},{"n":"Aqtay Abdallah","s":"A. Abdallah","a":7,"g":1},{"n":"Cherno Mansaray","s":"C. Mansaray","a":7,"g":3},{"n":"Hamza Alaa","s":"","a":7,"g":0},{"n":"Ieltsin Camões","s":"I. Camões","a":7,"g":0},{"n":"Mahmoud Salah","s":"M. Salah","a":7,"g":1},{"n":"Mohamed Raafat","s":"M. Raafat","a":7,"g":0},{"n":"Sharkia","s":"","a":7,"g":0},{"n":"Ahmed Alaa","s":"","a":6,"g":0},{"n":"Ahmed Ashraf","s":"","a":6,"g":0},{"n":"Haitham El Fazani","s":"","a":6,"g":0},{"n":"Konan Oussou","s":"K. Oussou","a":6,"g":1},{"n":"Ahmed Fawzi","s":"A. Fawzi","a":5,"g":0},{"n":"Amr El Halwani","s":"A. El Halwani","a":5,"g":0},{"n":"Arabi Badr","s":"","a":5,"g":0},{"n":"Ibrahim Adel","s":"","a":5,"g":0},{"n":"Mohamad Ghaddar","s":"M. Ghaddar","a":5,"g":0},{"n":"Mohamed El Zayat","s":"M. El Zayat","a":5,"g":1},{"n":"Mohamed Nosseir","s":"","a":5,"g":0},{"n":"Mohamed Zaalouk","s":"M. Zaalouk","a":5,"g":0},{"n":"Mostafa Makhlouf","s":"M. Makhlouf","a":5,"g":0},{"n":"Ahmed Abdin","s":"A. Abdin","a":4,"g":0},{"n":"Ahmed Samir Farag","s":"A. Farag","a":4,"g":0},{"n":"Amr El Gazar","s":"A. El Gazar","a":4,"g":0},{"n":"Hendrik Helmke","s":"H. Helmke","a":4,"g":0},{"n":"Hesham Mostafa","s":"","a":4,"g":0},{"n":"Mano","s":"","a":4,"g":0},{"n":"Mohamed El Maghraby","s":"","a":4,"g":0},{"n":"Mohamed Hassan","s":"M. Hassan","a":4,"g":0},{"n":"Mohamed Seha","s":"","a":4,"g":0},{"n":"Sayed Shabrawy","s":"S. Shabrawy","a":4,"g":0},{"n":"Ahmed Teaima","s":"","a":3,"g":0},{"n":"Alaa Shaaban","s":"A. Shaaban","a":3,"g":0},{"n":"Amr Ashraf","s":"A. Ashraf","a":3,"g":0},{"n":"Ashraf Amin","s":"A. Amin","a":3,"g":0},{"n":"Louay Wael","s":"","a":3,"g":0},{"n":"Moataz Mohamed","s":"","a":3,"g":0},{"n":"Mohamed Atef","s":"M. Atef","a":3,"g":0},{"n":"Mohamed Hamdi","s":"M. Hamdi","a":3,"g":0},{"n":"Mohanad El Shamy","s":"","a":3,"g":0},{"n":"Mostafa Aboul-Kheir","s":"M. Aboul-Kheir","a":3,"g":0},{"n":"Youssef Abdelhafiz","s":"","a":3,"g":0},{"n":"Abdelhamid Ahmed","s":"A. Ahmed","a":2,"g":0},{"n":"Adam Samir","s":"A. Samir","a":2,"g":1},{"n":"Ahmed Atwa","s":"","a":2,"g":0},{"n":"Ahmed El Esh","s":"","a":2,"g":0},{"n":"Ahmed El Malla","s":"A. El Malla","a":2,"g":0},{"n":"Ali Amr","s":"","a":2,"g":0},{"n":"Amr Warda","s":"","a":2,"g":0},{"n":"Belal Ateya","s":"","a":2,"g":0},{"n":"Fares El Shafi","s":"F. El Shafi","a":2,"g":0},{"n":"Hazem Gamal","s":"","a":2,"g":0},{"n":"Hossam Adel","s":"","a":2,"g":0},{"n":"Hussein Ali","s":"H. Ali","a":2,"g":0},{"n":"Ibrahim Abdelhakim","s":"I. Abdelhakim","a":2,"g":0},{"n":"Mahmoud El Gazar","s":"","a":2,"g":0},{"n":"Mahmoud Toba","s":"","a":2,"g":0},{"n":"Mando","s":"","a":2,"g":0},{"n":"Moaz Ateya","s":"","a":2,"g":0},{"n":"Moaz El Henawy","s":"M. El Henawy","a":2,"g":0},{"n":"Mohamed Hamdi","s":"","a":2,"g":0},{"n":"Mostafa Saad","s":"","a":2,"g":0},{"n":"Nader El-Sayed","s":"N. El-Sayed","a":2,"g":0},{"n":"Omar Bassam","s":"O. Bassam","a":2,"g":0},{"n":"Rami Rabie","s":"R. Rabie","a":2,"g":0},{"n":"Saleh Nasr","s":"S. Nasr","a":2,"g":0},{"n":"Seif Ayman","s":"S. Ayman","a":2,"g":0},{"n":"Shady Radwan","s":"S. Radwan","a":2,"g":0},{"n":"Tarek Saad","s":"T. Saad","a":2,"g":0},{"n":"Yassin Atef","s":"Y. Atef","a":2,"g":0},{"n":"Youssef Gamal","s":"Y. Gamal","a":2,"g":0},{"n":"Ahmed Said","s":"","a":1,"g":0},{"n":"Ali Shawky","s":"","a":1,"g":0},{"n":"Amr Barakat","s":"","a":1,"g":0},{"n":"Amr El Saadawy","s":"A. El Saadawy","a":1,"g":0},{"n":"Emad El Nemr","s":"E. El Nemr","a":1,"g":0},{"n":"Eyad Medhat","s":"","a":1,"g":0},{"n":"Hussein Ghoneim","s":"H. Ghoneim","a":1,"g":0},{"n":"Islam Abdallah","s":"I. Abdallah","a":1,"g":0},{"n":"Kamal Ali","s":"","a":1,"g":0},{"n":"Mahmoud Labib","s":"M. Labib","a":1,"g":0},{"n":"Mohamed Abdelfattah","s":"","a":1,"g":0},{"n":"Mohamed Abdelmaguid","s":"M. Abdelmaguid","a":1,"g":0},{"n":"Mohamed Hamdi","s":"M. Hamdi","a":1,"g":0},{"n":"Mohamed Reda","s":"M. Reda","a":1,"g":1},{"n":"Mohamed Yasser","s":"M. Yasser","a":1,"g":0},{"n":"Mostafa Talaat","s":"M. Talaat","a":1,"g":0},{"n":"Osama Ahmed","s":"","a":1,"g":0},{"n":"Sherif Ashraf","s":"S. Ashraf","a":1,"g":0},{"n":"Yasser Ali","s":"","a":1,"g":0},{"n":"Youssef Afifi","s":"Y. Afifi","a":1,"g":0},{"n":"Youssef Islam","s":"Y. Islam","a":1,"g":0}]}}};
+
+const ALIASES = {"barcelona":{"ميسي":0,"ليو ميسي":0,"ليونيل ميسي":0,"تشافي":1,"خافي":1,"تشافي هيرنانديز":1,"بوسكيتس":2,"سيرجيو بوسكيتس":2,"انييستا":3,"اندريس انييستا":3,"بيكيه":4,"جيرارد بيكيه":4,"بويول":5,"كارليس بويول":5,"فالديس":6,"فيكتور فالديس":6,"جوردي البا":7,"البا":7,"تير شتيجن":8,"شتيجن":8,"تير شتيغن":8,"شتيغين":8,"داني الفيش":9,"الفيش":9,"داني الفيس":9,"جوارديولا":10,"بيب جوارديولا":10,"سيرجي روبرتو":12,"سيرجي":11,"سيرجي بارخوان":11,"ماسكيرانو":13,"ماسشرانو":13,"بيدرو":14,"راكيتيتش":15,"دي يونج":16,"فرينكي دي يونج":16,"فرينكي":16,"دي يونغ":16,"لويس انريكي":17,"كوكو":18,"سواريز":19,"لويس سواريز":19,"بيدري":20,"كلويفرت":21,"باتريك كلويفرت":21,"ابلاردو":22,"ابيلاردو":22,"ريزيجر":23,"فيجو":24,"لويس فيجو":24,"ماركيز":25,"رافا ماركيز":25,"ريفالدو":26,"فرانك دي بوير":27,"دي بوير":27,"اراوخو":28,"رونالد اراوخو":28,"رونالدينيو":29,"رونالدينهو":29,"فيران توريس":30,"فيران":30,"كوندي":31,"جول كوندي":31,"ايتو":32,"صامويل ايتو":32,"رافينيا":33,"رافينها":33,"جابري":34,"ليفاندوفسكي":35,"ليفا":35,"ليواندوفسكي":35,"ابيدال":36,"اريك ابيدال":36,"ادريانو":37,"كيتا":38,"سيدو كيتا":38,"نيمار":39,"ديمبيلي":40,"عثمان ديمبيلي":40,"جافي":41,"اريك جارسيا":42,"اريك غارسيا":42,"بالدي":43,"اليكس بالدي":43,"اوليجير":44,"سافيولا":45,"لامين يامال":46,"يامال":46,"لامين":46,"بويان":47,"بويان كركيتش":47,"ديكو":48,"لينجليه":49,"لينغليه":49,"هنري":64,"تييري هنري":64,"ابراهيموفيتش":121,"زلاتان":121,"زلاتان ابراهيموفيتش":121,"فيا":66,"ديفيد فيا":66,"دافيد فيا":66,"فابريجاس":52,"سيسك":52,"سيسك فابريجاس":52,"الكسيس سانشيز":56,"الكسيس":56,"سانشيز":56,"اليكسيس":56,"تياجو":76,"تياغو":76,"تياجو الكانتارا":76,"رافينيا الكانتارا":81,"رافينها الكانتارا":81,"كوبارسي":54,"باو كوبارسي":54,"اوباميانغ":162,"اوباميانج":162,"كوتينيو":72,"فيليبي كوتينيو":72,"جريزمان":75,"انطوان جريزمان":75,"اومتيتي":59},"realmadrid":{"راؤول":0,"راؤول جونزاليس":0,"راول":0,"كاسياس":1,"ايكر كاسياس":1,"ايكر":1,"سانشيس":2,"مانويل سانشيس":2,"راموس":3,"سيرجيو راموس":3,"بنزيما":4,"بنزيمه":4,"كريم بنزيما":4,"هييرو":5,"فيرناندو هييرو":5,"مودريتش":6,"لوكا مودريتش":6,"مارسيلو":7,"غوتي":8,"روبرتو كارلوس":9,"كروس":10,"توني كروس":10,"كارفاخال":11,"داني كارفاخال":11,"رونالدو":12,"كريستيانو":12,"كريستيانو رونالدو":12,"لوكاس فاسكيز":13,"فاسكيز":13,"فالفيردي":14,"فينيسيوس":15,"فيني":15,"فينيسيوس جونيور":15,"فينيسيوس جونيير":15,"سالجادو":16,"ميشيل سالجادو":16,"ناتشو":17,"فاران":18,"رافاييل فاران":18,"كورتويس":19,"تيبو كورتويس":19,"ايسكو":20,"هيلجيرا":21,"هيلغيرا":21,"كاسميرو":22,"كاسيميرو":22,"بيبي":23,"رودريجو":24,"رودريغو":24,"اسينسيو":25,"ماركو اسينسيو":25,"موريينتيس":26,"فرناندو موريينتيس":26,"هيجواين":27,"هيغواين":27,"بيل":28,"جاريث بيل":28,"فيجو":29,"لويس فيجو":29,"كامافينجا":30,"اربيلوا":31,"تشابي الونسو":32,"تشابي":32,"ريدوندو":33,"زيدان":34,"زين الدين زيدان":34,"سيبايوس":35,"تشواميني":36,"ميندي":37,"فيرلاند ميندي":37,"سولاري":38,"ميليتاو":39,"روديجر":40,"روديغر":40,"دي ماريا":41,"انخيل دي ماريا":41,"انخل دي ماريا":41,"رونالدو نازاريو":42,"رونالدو الظاهره":42,"الظاهره":42,"رونالدو البرازيلي":42,"براهيم دياز":43,"بافون":44,"بيلينجهام":45,"بيلينغهام":45,"نافاس":46,"كيلور نافاس":46,"خضيره":47,"سامي خضيره":47,"سافيو":48,"سيدورف":49,"اوزيل":51,"مسعود اوزيل":51,"كاكا":63,"روبن":94,"اريين روبن":94,"شنايدر":93,"ويسلي شنايدر":93,"بيكهام":50,"ديفيد بيكهام":50,"اوين":110,"مايكل اوين":110,"كانافارو":65,"فابيو كانافارو":65,"خاميس":60,"خاميس رودريجيز":60,"موراتا":75,"الفارو موراتا":75,"كوينتراو":70,"دانيلو":101,"فان نيستلروي":73,"نيستلروي":73,"هازارد":86,"ايدن هازارد":86,"الابا":58,"ديفيد الابا":58,"هونتيلار":144,"هنتلار":144,"كاسانو":130,"لونين":85,"كيبا":143,"اودريوزولا":108,"فاييخو":118,"مايورال":121,"ماريانو":78,"يوفيتش":106,"لوكا يوفيتش":106},"ahly":{"حسام عاشور":0,"عاشور":0,"محمد هاني":1,"هاني":1,"وائل جمعه":2,"جمعه":2,"عصام الحضري":3,"الحضري":3,"حضري":3,"احمد فتحي":4,"محمد الشناوي":5,"الشناوي":5,"شناوي":5,"هادي خشبه":6,"خشبه":6,"عمرو السوليه":7,"السوليه":7,"سوليه":7,"رامي ربيعه":8,"ربيعه":8,"حسين الشحات":9,"الشحات":9,"شحات":9,"عماد متعب":10,"متعب":10,"شادي محمد":11,"وليد سليمان":12,"علي معلول":13,"معلول":13,"ابو تريكه":14,"تريكه":14,"ابوتريكه":14,"احمد السيد":15,"حسام غالي":16,"غالي":16,"افشه":17,"محمد مجدي افشه":17,"قفشه":17,"شريف اكرامي":18,"اكرامي":18,"اليو ديانج":19,"ديانج":19,"ياسر ابراهيم":20,"محمد بركات":21,"بركات":21,"عبد الله السعيد":22,"السعيد":22,"عبدالله السعيد":22,"طاهر محمد":23,"سعد سمير":24,"ايمن اشرف":25,"جيلبرتو":26,"محمد نجيب":27,"ياسر ريان":28,"سيد عبد الحفيظ":29,"وليد صلاح الدين":30,"محمد شريف":31,"مروان عطيه":32,"اسامه حسني":33,"فلافيو":34,"ابراهيم حسن":35,"جونيور اجايي":36,"اجايي":36,"اكرم توفيق":37,"حمدي فتحي":38,"محمد شوقي":40,"سيد معوض":41,"مؤمن زكريا":42,"زكريا":42,"مشير حنفي":43,"كهربا":44,"محمود كهربا":44,"هشام حنفي":45,"تريزيجيه":46,"احمد بلال":47,"حسن مصطفي":48,"احمد كوكا":49,"كوكا":49,"جدو":66,"امام عاشور":56,"محمد عبد المنعم":57,"عبد المنعم":57,"بيرسي تاو":62,"تاو":62,"كريم فؤاد":64,"صلاح محسن":68,"بيكهام":116,"اسلام الشاطر":54}};
+</script>
+<script>
+/* ============================================================
+   ONLINE — Firebase Realtime Database over plain REST.
+   No SDK, no API key: only the database URL (FB_URL at the top
+   of the page) is needed. Room state lives at /rooms/<CODE>.json
+   and the whole game state is synced on every move.
+   ============================================================ */
+const Net = {
+  base: (typeof FB_URL === 'string' ? FB_URL : '').replace(/\/+$/, ''),
+  on: false,
+  code: null,
+  role: null,          // 'host' | 'guest'
+  seq: 0,
+  poll: null,
+  busy: false,
+  fails: 0,
+  lastOk: 0,
+
+  init() { this.on = !!this.base; return this.on; },
+  url(path) { return this.base + '/rooms/' + this.code + (path || '') + '.json'; },
+
+  async _fetch(url, opts) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const t = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+    try {
+      const r = await fetch(url, Object.assign({ cache: 'no-store' }, opts || {}, ctrl ? { signal: ctrl.signal } : {}));
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const txt = await r.text();
+      return txt ? JSON.parse(txt) : null;
+    } finally { if (t) clearTimeout(t); }
+  },
+
+  getRoom(code) { this.code = code || this.code; return this._fetch(this.url('')); },
+  async putRoom(state) {
+    const r = await this._fetch(this.url(''), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state) });
+    return r;
+  },
+  patch(path, val) {
+    return this._fetch(this.url(path), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(val) });
+  },
+
+  startPolling(fn, ms) {
+    this.stopPolling();
+    this.poll = setInterval(() => this._tick(fn), ms || 1200);
+  },
+  stopPolling() { if (this.poll) clearInterval(this.poll); this.poll = null; },
+  async _tick(fn) {
+    if (this.busy || !this.code) return;
+    this.busy = true;
+    try {
+      const room = await this.getRoom();
+      this.fails = 0; this.lastOk = Date.now();
+      if (fn) fn(room);
+    } catch (e) {
+      this.fails++;
+    } finally { this.busy = false; }
+  },
+  health() { return this.fails === 0 ? 'live' : (this.fails < 3 ? 'slow' : 'down'); }
+};
+Net.init();
+
+</script>
+<script>
+/* ============================================================
+   العداد — core: emblems, sound, name matching
+   ============================================================ */
+'use strict';
+
+const CLUBS = DB.clubs;
+const CLUB_AR = { barcelona: 'برشلونة', realmadrid: 'ريال مدريد', ahly: 'الأهلي' };
+const STATS = { g: { label: 'عدد الأهداف', unit: 'هدف' }, a: { label: 'عدد المباريات', unit: 'مباراة' } };
+
+/* ---------- emblems (original stylised marks, not the real crests) ---------- */
+let __embUid = 0;
+function emblemSVG(club) {
+  const u = 'em' + (++__embUid);
+  if (club === 'realmadrid') {
+    return `
+    <svg class="emblem" viewBox="0 0 100 116" aria-hidden="true">
+      <defs><clipPath id="${u}"><circle cx="50" cy="64" r="37"/></clipPath></defs>
+      <path d="M25 34 L25 15 L37 26 L50 9 L63 26 L75 15 L75 34 Z" fill="#FEBE10"/>
+      <circle cx="25" cy="13" r="4" fill="#FEBE10"/><circle cx="50" cy="7" r="4.6" fill="#FEBE10"/><circle cx="75" cy="13" r="4" fill="#FEBE10"/>
+      <rect x="23" y="33" width="54" height="6" rx="2.5" fill="#FEBE10"/>
+      <g clip-path="url(#${u})">
+        <circle cx="50" cy="64" r="37" fill="#F7F9FC"/>
+        <path d="M13 86 L87 44 L87 58 L13 100 Z" fill="#FEBE10" opacity=".92"/>
+        <circle cx="50" cy="64" r="37" fill="none" stroke="#C9D4E2" stroke-width="1.6"/>
+      </g>
+      <text x="50" y="74" text-anchor="middle" font-size="30" font-weight="900" fill="#1B2A4A" font-family="Georgia,'Times New Roman',serif" letter-spacing="-1.5">RM</text>
+      <circle cx="50" cy="64" r="37" fill="none" stroke="#FEBE10" stroke-width="2.4"/>
+    </svg>`;
+  }
+  if (club === 'ahly') {
+    return `
+    <svg class="emblem" viewBox="0 0 100 116" aria-hidden="true">
+      <defs><clipPath id="${u}"><path d="M50 3 L89 13 V52 C89 79 70 99 50 112 C30 99 11 79 11 52 V13 Z"/></clipPath></defs>
+      <g clip-path="url(#${u})">
+        <rect width="100" height="116" fill="#D20000"/>
+        <path d="M11 3 h78 v8 h-78 z" fill="#F2B705" opacity=".9"/>
+        <g fill="#ffffff">
+          <path d="M56 42 L74 27 L70 40 L86 35 L76 48 L89 50 L72 58 L79 67 L62 64 L64 75 L55 69 Z"/>
+          <path d="M44 42 L26 27 L30 40 L14 35 L24 48 L11 50 L28 58 L21 67 L38 64 L36 75 L45 69 Z"/>
+          <path d="M50 39 c-4 0-7.4 3-7.8 6.8 L42 61 c0 8 3.4 14.4 8 20 4.6-5.6 8-12 8-20 l-.2-15.2 C57.4 42 54 39 50 39 z"/>
+          <path d="M50 79 l-7 11 7-4.5 7 4.5 z"/>
+        </g>
+        <circle cx="50" cy="31" r="7.6" fill="#ffffff"/>
+        <path d="M56 27.5 L69 33 L56 37.5 Z" fill="#F2B705"/>
+        <circle cx="52.4" cy="29.6" r="1.7" fill="#0c1016"/>
+      </g>
+      <path d="M50 3 L89 13 V52 C89 79 70 99 50 112 C30 99 11 79 11 52 V13 Z" fill="none" stroke="#F2B705" stroke-width="2.6"/>
+    </svg>`;
+  }
+  // barcelona
+  return `
+  <svg class="emblem" viewBox="0 0 100 116" aria-hidden="true">
+    <defs><clipPath id="${u}"><path d="M50 3 L89 13 V52 C89 79 70 99 50 112 C30 99 11 79 11 52 V13 Z"/></clipPath></defs>
+    <g clip-path="url(#${u})">
+      <rect width="100" height="116" fill="#004D98"/>
+      <rect x="11" y="0" width="11.1" height="116" fill="#A50044"/>
+      <rect x="33.2" y="0" width="11.1" height="116" fill="#A50044"/>
+      <rect x="55.4" y="0" width="11.1" height="116" fill="#A50044"/>
+      <rect x="77.6" y="0" width="11.4" height="116" fill="#A50044"/>
+      <rect x="11" y="0" width="78" height="9" fill="#E8B23A"/>
+      <circle cx="50" cy="60" r="15.5" fill="#F7F7F2"/>
+      <path d="M50 48.5l7.6 5.5-2.9 8.9H45.3l-2.9-8.9z" fill="#0C1016"/>
+      <path d="M50 48.5v-6M57.6 54l5.7-1.9M54.7 62.9l3.5 4.7M45.3 62.9l-3.5 4.7M42.4 54l-5.7-1.9" stroke="#0C1016" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    </g>
+    <path d="M50 3 L89 13 V52 C89 79 70 99 50 112 C30 99 11 79 11 52 V13 Z" fill="none" stroke="#E8B23A" stroke-width="2.6"/>
+  </svg>`;
+}
+
+/* ---------- sound (WebAudio, no files) ---------- */
+const Sound = {
+  ctx: null, muted: false,
+  boot() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { this.ctx = null; }
+  },
+  tone(freq, dur, type, gain, when) {
+    if (!this.ctx || this.muted) return;
+    const t0 = this.ctx.currentTime + (when || 0);
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(gain || 0.06, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(this.ctx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  },
+  tap() { this.boot(); this.tone(520, 0.06, 'sine', 0.03); },
+  good() { this.boot(); this.tone(660, 0.10, 'sine', 0.05); this.tone(880, 0.14, 'sine', 0.045, 0.07); },
+  bad() {
+    this.boot();
+    this.tone(150, 0.20, 'square', 0.05);
+    this.tone(110, 0.26, 'square', 0.045, 0.10);
+    this.tone(84, 0.34, 'sawtooth', 0.035, 0.20);
+  },
+  win() {
+    this.boot();
+    [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.30, 'triangle', 0.055, i * 0.11));
+    this.tone(1318, 0.5, 'sine', 0.03, 0.46);
+  }
+};
+function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+
+/* ============================================================
+   Name matching: Arabic or Latin, forgiving, partial, typo-safe
+   ============================================================ */
+const AR_MARKS = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
+const AR_TR = { 'ا': 'a', 'ب': 'b', 'ت': 't', 'ث': 'th', 'ج': 'j', 'ح': 'h', 'خ': 'kh', 'د': 'd', 'ذ': 'dh', 'ر': 'r', 'ز': 'z', 'س': 's', 'ش': 'sh', 'ص': 's', 'ض': 'd', 'ط': 't', 'ظ': 'z', 'ع': 'a', 'غ': 'gh', 'ف': 'f', 'ق': 'q', 'ك': 'k', 'ل': 'l', 'م': 'm', 'ن': 'n', 'ه': 'h', 'و': 'w', 'ي': 'y' };
+const AR_TR_V = Object.assign({}, AR_TR, { 'و': 'o', 'ي': 'i', 'ج': 'g' });
+const LAT_MAP = { 'ł': 'l', 'ø': 'o', 'đ': 'd', 'ı': 'i', 'ß': 'ss', 'æ': 'ae', 'œ': 'oe', 'þ': 'th', 'ð': 'd', 'ş': 's', 'ğ': 'g', 'ț': 't', 'ș': 's', 'ř': 'r', 'ž': 'z', 'č': 'c', 'ć': 'c', 'ń': 'n', 'ś': 's', 'ź': 'z', 'ż': 'z', 'å': 'a', 'ä': 'a', 'ö': 'o', 'ü': 'u', 'ñ': 'n' };
+
+const isArabic = s => /[\u0600-\u06FF]/.test(s);
+function normAr(s) {
+  return s.replace(AR_MARKS, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ء/g, '');
+}
+function translit(s, vocalic) {
+  const M = vocalic ? AR_TR_V : AR_TR;
+  let out = '';
+  for (const ch of normAr(s).replace(/تش/g, 'ch')) {
+    if (M[ch] !== undefined) out += M[ch];
+    else if (/[a-zA-Z0-9]/.test(ch)) out += ch;
+    else out += ' ';
+  }
+  return out;
+}
+function normLatin(s) {
+  s = s.replace(/[łøđıßæœþðşğțșřžčćńśźżåäöüñ]/g, c => LAT_MAP[c] || c);
+  s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return s.replace(/[’'`´.]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+function phon(s) {
+  return s.toLowerCase().replace(/[^a-z0-9]/g, '')
+    .replace(/ch/g, 'sh').replace(/ph/g, 'f').replace(/th/g, 't').replace(/dh/g, 'd')
+    .replace(/gh/g, 'g').replace(/kh/g, 'k').replace(/x/g, 'ks')
+    .replace(/c(?=[eiy])/g, 's').replace(/c/g, 'k').replace(/q/g, 'k')
+    .replace(/p/g, 'b').replace(/v/g, 'f').replace(/g/g, 'j')
+    .replace(/[aeiouy]/g, '').replace(/(.)\1+/g, '$1');
+}
+function lev(a, b) {
+  const m = a.length, n = b.length;
+  if (!m) return n; if (!n) return m;
+  let prev = Array.from({ length: n + 1 }, (_, i) => i), cur = new Array(n + 1);
+  for (let i = 1; i <= m; i++) {
+    cur[0] = i;
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    const t = prev; prev = cur; cur = t;
+  }
+  return prev[n];
+}
+function sim(a, b) {
+  if (!a && !b) return 1;
+  const L = Math.max(a.length, b.length);
+  return L ? 1 - lev(a, b) / L : 0;
+}
+
+/* precompute per club */
+const INDEX = {};
+for (const [id, c] of Object.entries(CLUBS)) {
+  INDEX[id] = c.players.map(p => {
+    const name = p.n.replace(/\s*†\s*/g, '').trim();
+    const known = (p.s || '').replace(/\s*†\s*/g, '').trim();
+    const forms = new Set();
+    const add = str => { const nn = normLatin(str); if (nn) forms.add(nn); };
+    add(name); if (known) add(known);
+    for (const t of normLatin(name).split(' ')) if (t.length >= 3) forms.add(t);
+    for (const t of normLatin(known).split(' ')) if (t.length >= 2) forms.add(t);
+    const list = [...forms];
+    return {
+      name, known,
+      forms: list,
+      ph: [...new Set(list.map(phon))],
+      joined: phon(normLatin(name + ' ' + known).replace(/ /g, ''))
+    };
+  });
+}
+
+function searchPlayers(club, raw, limit) {
+  limit = limit || 6;
+  let q = (raw || '').trim();
+  if (!q) return [];
+  const alias = ALIASES[club] && ALIASES[club][normAr(q).replace(/\s+/g, ' ').toLowerCase()];
+  const variants = isArabic(q) ? [translit(q, false), translit(q, true)] : [q];
+  const Q = [];
+  for (const v of variants) {
+    const qn = normLatin(v);
+    if (!qn) continue;
+    Q.push({ qn, tokens: qn.split(' ').filter(Boolean), ph: phon(qn), joined: phon(qn.replace(/ /g, '')) });
+  }
+  if (!Q.length) return [];
+  const out = [];
+  const players = CLUBS[club].players;
+  for (let i = 0; i < players.length; i++) {
+    const rec = INDEX[club][i];
+    let best = 0;
+    if (alias !== undefined && alias === i) best = 130;
+    for (const qq of Q) {
+      for (const f of rec.forms) {
+        if (f === qq.qn) best = Math.max(best, 100);
+        else if (qq.qn.length >= 3 && f.startsWith(qq.qn)) best = Math.max(best, 84 - Math.min(10, f.length - qq.qn.length));
+        else if (qq.qn.length >= 4 && f.includes(qq.qn)) best = Math.max(best, 70);
+      }
+      if (rec.joined === qq.joined) best = Math.max(best, 92);
+      for (const p of rec.ph) {
+        if (p === qq.ph && qq.ph.length >= 3) best = Math.max(best, 80);
+        else if (p.length >= 3 && qq.ph.length >= 3) {
+          const s = sim(p, qq.ph);
+          if (s >= 0.5) best = Math.max(best, 78 * s);
+        }
+      }
+      if (qq.tokens.length) {
+        let tot = 0;
+        for (const qt of qq.tokens) {
+          let bq = 0;
+          for (const f of rec.forms) {
+            for (const pt of f.split(' ')) {
+              if (pt === qt) bq = Math.max(bq, 1);
+              else if (pt.length >= 2 && qt.length >= 2) bq = Math.max(bq, sim(phon(pt), phon(qt)));
+            }
+          }
+          tot += bq;
+        }
+        const avg = tot / qq.tokens.length;
+        if (avg >= 0.7) best = Math.max(best, 60 * avg);
+      }
+    }
+    if (best >= 42) out.push({ i, score: best, name: rec.name, known: rec.known, p: players[i] });
+  }
+  out.sort((a, b) => b.score - a.score || b.p.a - a.p.a);
+  if (!out.length) return [];
+  const floor = Math.max(52, out[0].score * 0.62);
+  return out.filter(r => r.score >= floor).slice(0, limit);
+}
+
+</script>
+<script>
+/* ============================================================
+   UI + game flow
+   ============================================================ */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+
+const CFG = { club: 'barcelona', stat: 'g', counter: 500 };
+let S = null;               // live game state (also the room payload when online)
+let online = false;
+let me = 0;                 // online: 0 = host, 1 = guest
+let suggestions = [];
+let usedOpen = true;
+let prevC = [null, null];
+
+/* ---------------- theme + emblems ---------------- */
+function setClub(id, silent) {
+  CFG.club = id;
+  document.documentElement.dataset.club = id;
+  $$('#club-picker .club').forEach(b => b.classList.toggle('sel', b.dataset.club === id));
+  $('#setup-emblem').innerHTML = emblemSVG(id);
+  if (!silent) Sound.tap();
+}
+function mountEmblems() {
+  $$('.emblem-slot').forEach(el => { el.innerHTML = emblemSVG(el.dataset.club) || ''; });
+  setClub(CFG.club, true);
+}
+
+/* ---------------- small ui helpers ---------------- */
+function screen(name) {
+  $$('.screen').forEach(s => s.classList.toggle('on', s.id === 'scr-' + name));
+  try { window.scrollTo(0, 0); } catch (e) {}
+}
+let toastT = null;
+function toast(msg, ms) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove('on'), ms || 2600);
+}
+function openSheet(id) { $(id).classList.add('on'); }
+function closeSheet(id) { $(id).classList.remove('on'); }
+function flash() {
+  const f = $('#flash');
+  f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+}
+function confetti() {
+  const box = $('#confetti');
+  const cols = ['#A50044', '#004D98', '#E8B23A', '#ffffff', '#34d399'];
+  box.innerHTML = '';
+  for (let i = 0; i < 55; i++) {
+    const el = document.createElement('i');
+    el.style.left = Math.random() * 100 + 'vw';
+    el.style.top = '-20px';
+    el.style.background = cols[(Math.random() * cols.length) | 0];
+    el.style.animationDuration = (1.6 + Math.random() * 1.6) + 's';
+    el.style.animationDelay = (Math.random() * 0.5) + 's';
+    el.style.opacity = 0.9;
+    el.style.transform = 'rotate(' + Math.random() * 360 + 'deg)';
+    box.appendChild(el);
+  }
+  setTimeout(() => { box.innerHTML = ''; }, 3600);
+}
+
+/* ---------------- game state ---------------- */
+function clubPlayers() { return CLUBS[S.settings.club].players; }
+function labelOf(p) { return (p.s || p.n || '').replace(/\s*†\s*/g, '').trim(); }
+function statUnit() { return STATS[S.settings.stat].unit; }
+
+function newState(cfg, names) {
+  return {
+    v: 1, seq: 0, code: null, status: 'playing', winner: null, turn: 0, last: null,
+    settings: { club: cfg.club, stat: cfg.stat, counter: cfg.counter },
+    players: [{ name: names[0], counter: cfg.counter }, { name: names[1], counter: cfg.counter }],
+    used: {}
+  };
+}
+
+function applyMove(st, by, pi) {
+  const p = CLUBS[st.settings.club].players[pi];
+  const num = p[st.settings.stat];
+  const key = 'p' + pi;
+  const stamp = Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+  if (st.used[key]) return { type: 'repeat', num, pi, by, name: labelOf(p), ts: stamp };
+  if (num > st.players[by].counter) {
+    st.turn = 1 - by;
+    st.last = { type: 'refused', num, pi, by, name: labelOf(p), ts: stamp };
+    return st.last;
+  }
+  st.used[key] = { by: by, num: num };
+  st.players[by].counter -= num;
+  let type = 'ok';
+  if (st.players[by].counter === 0) { st.winner = by; st.status = 'finished'; type = 'win'; }
+  else { if (num === 0) type = 'zero'; st.turn = 1 - by; }
+  st.last = { type: type, num: num, pi: pi, by: by, name: labelOf(p), ts: stamp };
+  return st.last;
+}
+
+/* Firebase drops empty objects, empty arrays and nulls, so every adopted room
+   is normalised back into a complete state before it is used. */
+function normalizeRoom(r) {
+  if (!r || !r.settings) return null;
+  const pl = Array.isArray(r.players) ? r.players : (r.players ? [r.players[0], r.players[1]] : null);
+  if (!pl || !pl[0] || !pl[1]) return null;
+  const used = {};
+  if (r.used) for (const k of Object.keys(r.used)) {
+    const v = r.used[k];
+    if (v && typeof v === 'object') used['p' + String(k).replace(/^p/, '')] = { by: v.by, num: v.num };
+  }
+  return {
+    v: r.v || 1,
+    seq: r.seq || 0,
+    code: r.code || Net.code,
+    status: r.status || 'playing',
+    winner: (r.winner === 0 || r.winner === 1) ? r.winner : null,
+    turn: r.turn === 1 ? 1 : 0,
+    last: r.last && typeof r.last === 'object' ? r.last : null,
+    settings: { club: r.settings.club, stat: r.settings.stat, counter: r.settings.counter },
+    players: [
+      { name: pl[0].name || '', counter: pl[0].counter || 0 },
+      { name: pl[1].name || '', counter: pl[1].counter || 0 }
+    ],
+    used: used
+  };
+}
+
+/* ---------------- render ---------------- */
+function setConn(state) {
+  const el = $('#conn');
+  if (!online) { el.style.display = 'none'; return; }
+  el.style.display = 'inline-flex';
+  el.className = 'conn ' + (state === 'live' ? 'live' : state === 'slow' ? 'slow' : '');
+  el.querySelector('span').textContent = state === 'live' ? 'متصل' : state === 'slow' ? 'بطيء' : 'مقطوع';
+}
+
+function renderGame(result) {
+  if (!S) return;
+  const st = S.settings;
+  $('#game-emblem').innerHTML = emblemSVG(st.club);
+  $('#game-club').textContent = CLUB_AR[st.club];
+  $('#game-stat').textContent = STATS[st.stat].label + ' · ' + st.counter;
+
+  for (let i = 0; i < 2; i++) {
+    const card = $('#pcard-' + i);
+    $('#pn-' + i).textContent = S.players[i].name || ('لاعب ' + (i + 1));
+    $('#pv-' + i).textContent = S.players[i].counter;
+    $('#pu-' + i).textContent = STATS[st.stat].unit;
+    card.classList.toggle('active', S.turn === i && S.status === 'playing');
+    if (prevC[i] !== null && prevC[i] !== S.players[i].counter) {
+      card.classList.remove('hit'); void card.offsetWidth; card.classList.add('hit');
+    }
+    prevC[i] = S.players[i].counter;
+  }
+
+  const canAct = S.status === 'playing' && (!online || S.turn === me);
+  const name = S.players[S.turn] ? S.players[S.turn].name : '';
+  const bar = $('#turn-bar');
+  bar.classList.toggle('wait', !canAct);
+  $('#turn-text').textContent = S.status === 'finished'
+    ? 'المباراة خلصت'
+    : (online && S.turn !== me) ? ('دور ' + name + '…') : ('دور ' + name);
+
+  const inp = $('#guess');
+  inp.disabled = !canAct;
+  inp.placeholder = canAct ? 'اكتب اسم لاعب' : ('دور ' + name);
+  $('#send').disabled = !canAct;
+  if (canAct && document.activeElement !== inp && window.innerWidth < 900) {
+    /* keep focus only if the player was already typing */
+  }
+
+  renderUsed();
+  const wm = $('#watermark');
+  if (wm) wm.innerHTML = emblemSVG(st.club);
+  const tip = $('#tip');
+  if (tip) {
+    const left = S.players[S.turn] ? S.players[S.turn].counter : 0;
+    tip.innerHTML = `<b>محتاج ${left}</b> بالظبط من عداد <b>${esc(S.players[S.turn] ? S.players[S.turn].name : '')}</b>. أي رقم أكبر من كده الدور بيروح للخصم.`;
+  }
+  if (result) paintFeedback(result);
+  else if (S.last) paintFeedback(S.last);
+  else $('#feedback').innerHTML = '<span class="empty">اكتب اسم أي لاعب من النادي المختار.</span>';
+}
+
+function paintFeedback(res) {
+  const fb = $('#feedback');
+  fb.className = 'feedback';
+  const pname = S.players[res.by] ? S.players[res.by].name : '';
+  const unit = statUnit();
+  let html = '';
+  if (res.type === 'ok' || res.type === 'zero') {
+    fb.classList.add('ok');
+    html = `<span class="fb-num num">${res.num}</span><span class="fb-txt"><b>${esc(res.name)}</b> — ${res.num} ${unit}. عداد <b>${esc(pname)}</b> بقى <b>${S.players[res.by].counter}</b>.</span>`;
+    if (res.type === 'zero') html = `<span class="fb-num num">0</span><span class="fb-txt"><b>${esc(res.name)}</b> — 0 ${unit}. العداد زي ما هو، والدور راح للخصم.</span>`;
+  } else if (res.type === 'refused') {
+    fb.classList.add('bad');
+    const left = S.players[res.by].counter;
+    const next = S.players[S.turn] ? S.players[S.turn].name : '';
+    html = `<span class="fb-num num">${res.num}</span><span class="fb-txt"><b>${esc(res.name)}</b> أكبر من المتبقي (${left}). الحركة اترفضت والعداد ما اتغيرش — الدور بقى على <b>${esc(next)}</b>.</span>`;
+  } else if (res.type === 'repeat') {
+    fb.classList.add('warn');
+    html = `<span class="fb-num num">↺</span><span class="fb-txt"><b>${esc(res.name)}</b> اتقال قبل كده. لازم اسم جديد — الدور لسه على <b>${esc(pname)}</b>.</span>`;
+  } else if (res.type === 'win') {
+    fb.classList.add('win');
+    html = `<span class="fb-num num">0</span><span class="fb-txt"><b>${esc(res.name)}</b> — ${res.num} ${unit}. <b>${esc(pname)}</b> وصل للصفر!</span>`;
+  }
+  fb.innerHTML = html;
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+function renderUsed() {
+  const list = $('#used-list');
+  const keys = Object.keys(S.used || {});
+  $('#used-title').textContent = keys.length ? `الأسماء اللي اتقالت (${keys.length})` : 'الأسماء اللي اتقالت';
+  $('#used-toggle').textContent = usedOpen ? 'إخفاء' : 'إظهار';
+  list.style.display = usedOpen ? 'flex' : 'none';
+  if (!keys.length) {
+    list.innerHTML = '<span class="used-empty">لسه مفيش أسماء.</span>';
+    return;
+  }
+  const items = keys.map(k => ({ k: k, v: S.used[k] })).sort((a, b) => b.v.num - a.v.num);
+  list.innerHTML = items.map(it => {
+    const p = CLUBS[S.settings.club].players[parseInt(String(it.k).replace(/^p/, ''), 10)];
+    const nm = p ? labelOf(p) : '';
+    return `<span class="chip p${it.v.by + 1}"><span>${esc(nm)}</span><b class="num">${it.v.num}</b></span>`;
+  }).join('');
+}
+
+/* ---------------- suggestions ---------------- */
+function renderSuggest(forceOpen) {
+  const box = $('#suggest');
+  if (!suggestions.length) { box.classList.remove('on'); box.innerHTML = ''; return; }
+  box.innerHTML = suggestions.map((s, i) => {
+    const alt = s.known && normLatin(s.known) !== normLatin(s.name) ? s.known : '';
+    return `<button data-i="${i}"><span class="sn">${esc(s.name)}</span>${alt ? `<span class="sk">${esc(alt)}</span>` : ''}</button>`;
+  }).join('');
+  box.classList.add('on');
+  $$('#suggest button').forEach(b => b.addEventListener('click', () => pickSuggestion(parseInt(b.dataset.i, 10))));
+  if (forceOpen) box.scrollTop = 0;
+}
+function pickSuggestion(idx) {
+  const s = suggestions[idx];
+  if (!s) return;
+  suggestions = [];
+  $('#suggest').classList.remove('on');
+  $('#guess').value = '';
+  doMove(s.i);
+}
+
+/* ---------------- the move ---------------- */
+function doMove(pi) {
+  if (!S || S.status !== 'playing') return;
+  if (online && S.turn !== me) { toast('مش دورك دلوقتي'); return; }
+  const by = S.turn;
+  const res = applyMove(S, by, pi);
+
+  if (res.type === 'repeat') {
+    Sound.tap(); buzz(30);
+    paintFeedback(res);
+    $('#guess').value = '';
+    return;
+  }
+
+  S.seq = (S.seq || 0) + 1;
+  renderGame(res);
+  $('#guess').value = '';
+  $('#suggest').classList.remove('on');
+
+  if (res.type === 'refused') {
+    flash(); Sound.bad(); buzz([40, 60, 90]);
+    const card = $('#pcard-' + by);
+    card.classList.remove('bad'); void card.offsetWidth; card.classList.add('bad');
+    setTimeout(() => card.classList.remove('bad'), 900);
+  } else if (res.type === 'win') {
+    Sound.win(); buzz([20, 60, 20, 60, 120]);
+    confetti();
+    setTimeout(showWin, 900);
+  } else {
+    Sound.good(); buzz(18);
+  }
+
+  if (online) pushState();
+}
+
+function resolveInput() {
+  if (!S || S.status !== 'playing') return;
+  if (online && S.turn !== me) return;
+  const raw = $('#guess').value.trim();
+  if (!raw) return;
+  const list = searchPlayers(S.settings.club, raw, 6);
+  if (!list.length) {
+    const fb = $('#feedback');
+    fb.className = 'feedback warn';
+    fb.innerHTML = `<span class="fb-num">؟</span><span class="fb-txt">مفيش لاعب بالاسم ده في <b>${CLUB_AR[S.settings.club]}</b>. جرّب تكتبه بشكل تاني — الدور لسه معاك.</span>`;
+    Sound.tap(); buzz(25);
+    return;
+  }
+  if (list.length === 1 || list[0].score >= 95) {
+    suggestions = [];
+    $('#suggest').classList.remove('on');
+    doMove(list[0].i);
+    return;
+  }
+  suggestions = list;
+  renderSuggest(true);
+  const fb = $('#feedback');
+  fb.className = 'feedback';
+  fb.innerHTML = `<span class="fb-num">…</span><span class="fb-txt">فيه أكتر من لاعب — اختار من القائمة اللي فوق.</span>`;
+}
+
+/* ---------------- win ---------------- */
+function showWin() {
+  if (!S || (S.winner !== 0 && S.winner !== 1)) return;
+  const w = S.winner, l = 1 - w;
+  $('#win-emblem').innerHTML = emblemSVG(S.settings.club);
+  $('#win-name').textContent = S.players[w].name || ('لاعب ' + (w + 1));
+  const moves = Object.values(S.used || {}).filter(u => u && u.by === w).length;
+  $('#win-sub').textContent = `${CLUB_AR[S.settings.club]} · وصل للصفر في ${moves} ${moves === 1 ? 'حركة' : 'حركات'}`;
+  $('#win-score-0').textContent = S.players[0].counter;
+  $('#win-score-1').textContent = S.players[1].counter;
+  $('#win-pname-0').textContent = S.players[0].name || 'لاعب ١';
+  $('#win-pname-1').textContent = S.players[1].name || 'لاعب ٢';
+  screen('win');
+}
+
+/* ---------------- start / restart ---------------- */
+function startGame() {
+  suggestions = [];
+  prevC = [null, null];
+  usedOpen = true;
+  $('#guess').value = '';
+  $('#suggest').classList.remove('on');
+  $('#suggest').innerHTML = '';
+  screen('game');
+  renderGame();
+  setConn(online ? Net.health() : '');
+  if (!online || S.turn === me) setTimeout(() => { try { $('#guess').focus(); } catch (e) {} }, 250);
+}
+
+function startOffline() {
+  const n1 = ($('#p1-name').value || '').trim() || 'لاعب ١';
+  const n2 = ($('#p2-name').value || '').trim() || 'لاعب ٢';
+  online = false; me = 0;
+  S = newState(CFG, [n1, n2]);
+  Sound.tap();
+  startGame();
+}
+
+/* ---------------- online ---------------- */
+function onlineOffMessage() {
+  toast('الأونلاين مش متشغّل في النسخة دي. محتاج رابط قاعدة بيانات Firebase يتحط في أول الملف (FB_URL).', 4200);
+}
+function makeCode() {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s = '';
+  for (let i = 0; i < 5; i++) s += A[(Math.random() * A.length) | 0];
+  return s;
+}
+async function hostRoom(name) {
+  const btn = $('#host-go');
+  btn.disabled = true;
+  try {
+    let code = makeCode(), room = null, tries = 0;
+    while (tries++ < 6) {
+      room = await Net.getRoom(code);
+      if (!room) break;
+      code = makeCode();
+    }
+    if (room) throw new Error('مش قادر ألاقي كود فاضي، جرّب تاني');
+    Net.code = code; Net.role = 'host'; me = 0; online = true;
+    S = newState(CFG, [name, '']);
+    S.code = code;
+    S.seq = 0;
+    await Net.putRoom(S);
+    closeSheet('#sheet-host');
+    showLobby(code, name);
+    Net.startPolling(room => {
+      if (!room || !room.players || !room.players[1] || !room.players[1].name) return;
+      S = normalizeRoom(room) || S;
+      Net.stopPolling();
+      toast('صاحبك دخل — يلا نلعب');
+      startGame();
+      Net.startPolling(onRoomTick, 1200);
+    }, 1200);
+  } catch (e) {
+    $('#host-err').textContent = 'مشكلة في الاتصال: ' + (e.message || e);
+  } finally { btn.disabled = false; }
+}
+function showLobby(code, hostName) {
+  $('#lobby-emblem').innerHTML = emblemSVG(CFG.club);
+  $('#lobby-sub').textContent = CLUB_AR[CFG.club] + ' · ' + STATS[CFG.stat].label;
+  $('#lobby-code').innerHTML = code.split('').map((c, i) => `<span>${c}</span>`).join('');
+  $('#lobby-players').innerHTML = `<span class="ok">${esc(hostName)} ✓</span><span class="vs">ضد</span><span>…</span>`;
+  $('#lobby-hint').textContent = 'لسه مستنيين اللاعب التاني…';
+  $('#lobby-spin').style.display = 'block';
+  screen('lobby');
+}
+async function joinRoom(code, name) {
+  const btn = $('#join-go');
+  btn.disabled = true;
+  $('#join-err').textContent = '';
+  try {
+    const room = await Net.getRoom(code);
+    if (!room) throw new Error('مفيش غرفة بالكود ده. اتأكد من الحروف.');
+    if (!room.players || !room.settings) throw new Error('الغرفة دي مش سليمة.');
+    if (room.players[1] && room.players[1].name) throw new Error('الغرفة مليانة — حد تاني دخل.');
+    Net.code = code; Net.role = 'guest'; me = 1; online = true;
+    await Net.patch('/players/1', { name: name, counter: room.settings.counter });
+    const fresh = normalizeRoom(await Net.getRoom(code));
+    if (!fresh) throw new Error('الغرفة دي مش سليمة.');
+    S = fresh;
+    closeSheet('#sheet-join');
+    startGame();
+    toast('دخلت الغرفة — يلا نلعب');
+    Net.startPolling(onRoomTick, 1200);
+  } catch (e) {
+    $('#join-err').textContent = e.message || 'مش قادر أدخل الغرفة. جرّب تاني.';
+  } finally { btn.disabled = false; }
+}
+function onRoomTick(room) {
+  setConn(Net.health());
+  if (!room) return;
+  const norm = normalizeRoom(room);
+  if (norm && norm.seq > (S.seq || 0)) {
+    const before = S.last ? S.last.ts : null;
+    S = norm;
+    renderGame();
+    if (S.last && S.last.ts !== before) {
+      if (S.last.type === 'refused') { flash(); Sound.bad(); buzz([40, 60, 90]); }
+      else if (S.last.type === 'win') { Sound.win(); confetti(); }
+      else if (S.last.type !== 'repeat') Sound.good();
+    }
+    if (S.status === 'finished' && $('#scr-win').classList.contains('on') === false) setTimeout(showWin, 700);
+  }
+}
+async function pushState() {
+  if (!online) return;
+  try {
+    await Net.putRoom(S);
+    setConn('live');
+  } catch (e) {
+    setConn('slow');
+    setTimeout(async () => { try { await Net.putRoom(S); setConn('live'); } catch (e2) { setConn('slow'); } }, 900);
+  }
+}
+
+/* ---------------- wiring ---------------- */
+function boot() {
+  mountEmblems();
+
+  $$('#club-picker .club').forEach(b => b.addEventListener('click', () => setClub(b.dataset.club)));
+  $$('#stat-picker button').forEach(b => b.addEventListener('click', () => {
+    CFG.stat = b.dataset.stat;
+    $$('#stat-picker button').forEach(x => x.classList.toggle('sel', x === b));
+    Sound.tap();
+  }));
+  $$('#counter-picker button').forEach(b => b.addEventListener('click', () => {
+    CFG.counter = parseInt(b.dataset.counter, 10);
+    $$('#counter-picker button').forEach(x => x.classList.toggle('sel', x === b));
+    Sound.tap();
+  }));
+
+  $('#start-offline').addEventListener('click', startOffline);
+
+  $('#btn-host').addEventListener('click', () => {
+    if (!Net.on) return onlineOffMessage();
+    $('#host-name').value = ($('#p1-name').value || '').trim();
+    $('#host-err').textContent = '';
+    openSheet('#sheet-host');
+    setTimeout(() => { try { $('#host-name').focus(); } catch (e) {} }, 120);
+  });
+  $('#btn-join').addEventListener('click', () => {
+    if (!Net.on) return onlineOffMessage();
+    $('#join-name').value = ($('#p1-name').value || '').trim();
+    $('#join-code').value = '';
+    $('#join-err').textContent = '';
+    openSheet('#sheet-join');
+    setTimeout(() => { try { $('#join-code').focus(); } catch (e) {} }, 120);
+  });
+  $('#btn-rules').addEventListener('click', () => openSheet('#sheet-rules'));
+  $$('[data-close]').forEach(b => b.addEventListener('click', () => {
+    $$('.overlay').forEach(o => o.classList.remove('on'));
+  }));
+  $$('.overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.classList.remove('on'); }));
+
+  $('#host-go').addEventListener('click', () => {
+    const n = ($('#host-name').value || '').trim() || 'لاعب ١';
+    hostRoom(n);
+  });
+  $('#join-code').addEventListener('input', e => {
+    e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+  });
+  $('#join-go').addEventListener('click', () => {
+    const code = ($('#join-code').value || '').trim().toUpperCase();
+    const n = ($('#join-name').value || '').trim() || 'لاعب ٢';
+    if (code.length !== 5) { $('#join-err').textContent = 'الكود ٥ حروف.'; return; }
+    joinRoom(code, n);
+  });
+  $('#lobby-exit').addEventListener('click', () => {
+    Net.stopPolling(); online = false; S = null; Net.code = null;
+    screen('setup');
+  });
+  $('#copy-code').addEventListener('click', () => {
+    const code = Net.code || '';
+    const done = () => toast('اتنسخ الكود: ' + code);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(done, () => fallbackCopy(code, done));
+    } else fallbackCopy(code, done);
+  });
+  function fallbackCopy(txt, done) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta); done();
+    } catch (e) { toast('الكود: ' + txt, 4000); }
+  }
+
+  $('#guess').addEventListener('input', () => {
+    const v = $('#guess').value;
+    suggestions = v.trim().length >= 2 ? searchPlayers(S.settings.club, v, 6) : [];
+    renderSuggest();
+  });
+  $('#guess').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); resolveInput(); }
+    if (e.key === 'Escape') { $('#suggest').classList.remove('on'); }
+  });
+  $('#send').addEventListener('click', resolveInput);
+  $('#used-toggle').addEventListener('click', () => { usedOpen = !usedOpen; renderUsed(); });
+  $('#game-exit').addEventListener('click', () => {
+    if (S && S.status === 'playing' && !confirm('تسيب المباراة وترجع للرئيسية؟')) return;
+    Net.stopPolling(); online = false; S = null; screen('setup');
+  });
+  $('#win-again').addEventListener('click', () => {
+    if (online) { Net.stopPolling(); online = false; S = null; screen('setup'); return; }
+    const names = [S.players[0].name, S.players[1].name];
+    S = newState(CFG, names);
+    startGame();
+  });
+  $('#win-home').addEventListener('click', () => {
+    Net.stopPolling(); online = false; S = null; screen('setup');
+  });
+
+  /* mute toggle injected into the game header */
+  const mute = document.createElement('button');
+  mute.className = 'icon-btn';
+  mute.id = 'mute';
+  mute.setAttribute('aria-label', 'الصوت');
+  mute.innerHTML = '<svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path id="wave" d="M15.5 8.5a5 5 0 010 7M18.5 6a9 9 0 010 12"/></svg>';
+  mute.addEventListener('click', () => {
+    Sound.muted = !Sound.muted;
+    mute.style.opacity = Sound.muted ? '.4' : '1';
+    if (!Sound.muted) Sound.tap();
+  });
+  $('#game-exit').parentNode.insertBefore(mute, $('#game-exit'));
+
+  document.addEventListener('gesturestart', e => e.preventDefault());
+  window.addEventListener('beforeunload', () => Net.stopPolling());
+  screen('setup');
+}
+
+let booted = false;
+function bootOnce(){ if (booted) return; booted = true; boot(); }
+document.addEventListener('DOMContentLoaded', bootOnce);
+if (document.readyState !== 'loading') bootOnce();
+
+</script>
+</body>
+</html>
